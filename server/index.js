@@ -7,7 +7,7 @@ import productsRoutes from "./routes/productsRoutes.js";
 import usersRoutes from "./routes/usersRoutes.js";
 import ordersRoutes from "./routes/ordersRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
-import navbar from "./routes/navbarRoutes.js";
+
 
 
 dotenv.config();
@@ -24,7 +24,7 @@ app.use("/api/products", productsRoutes);
 app.use("/api/users", usersRoutes);
 app.use("/api/orders", ordersRoutes);    
 app.use("/api/auth", authRoutes);
-app.use("/api/navbar", navbar);
+
 
 
 pool.connect()

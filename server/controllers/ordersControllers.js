@@ -1,6 +1,6 @@
 import pool from "../config/db.js";
 
-
+// Get all orders
 // Get all orders for the logged-in user
 export const getAllOrders = async (req, res) => {
   const user_id = req.user.userId; // assuming auth middleware
@@ -15,6 +15,7 @@ export const getAllOrders = async (req, res) => {
     res.status(500).send('Error fetching orders');
   }
 };
+
 
 // Get order by ID
 export const getOrderById = async (req, res) => {

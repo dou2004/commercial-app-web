@@ -3,7 +3,6 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 
 function Orders() {
-  function Orders({ setCartCount }) {
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -20,16 +19,13 @@ function Orders() {
           headers: { Authorization: `Bearer ${token}` },
         });
         setOrders(response.data);
-        setCartCount(response.data.length); // update navbar
       } catch (err) {
         setError('Failed to load orders. Please try again.');
-        console.error(err);
+        console.error('Error fetching orders:', err);
       }
     };
     fetchOrders();
-  }, [navigate, setCartCount]);
-
-  
+  }, [navigate]);
 
   const cardStyle = {
     background: '#fff',
@@ -94,6 +90,6 @@ function Orders() {
       )}
     </div>
   );
-}}
+}
 
 export default Orders;
