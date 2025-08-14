@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-
+import Navbar from './Navbar.jsx';
 function Orders() {
   const [orders, setOrders] = useState([]);
   const [error, setError] = useState('');
@@ -42,6 +42,8 @@ function Orders() {
   };
 
   return (
+    <>
+    <Navbar/>
     <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '20px' }}>
       <h2 style={{ textAlign: 'center', fontSize: '2.5rem', marginBottom: '30px' }}>
         Your Basket
@@ -89,7 +91,10 @@ function Orders() {
         </p>
       )}
     </div>
+    </>
   );
+
 }
+
 
 export default Orders;
