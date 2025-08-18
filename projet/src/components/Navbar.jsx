@@ -1,71 +1,89 @@
+import { useEffect } from "react";
+import { useAuth } from "./context/AuthContext.jsx";
 import { Link, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
 import axios from "axios";
 
 function Navbar() {
+  const { token, logout, cartCount, setCartCount, user } = useAuth();
   const navigate = useNavigate();
-  const token = localStorage.getItem("token");
-  const [cartCount, setCartCount] = useState(0);
+  console.log(user)
 
-  // Fetch orders for the logged-in user
+  // Fetch cart count whenever token changes
   useEffect(() => {
-    const fetchOrders = async () => {
-      if (!token) return;
+    const fetchCartCount = async () => {
+      if (!token) {
+        setCartCount(0);
+        return;
+      }
       try {
-        const response = await axios.get("http://localhost:5000/api/orders", {
+        const res = await axios.get("http://localhost:5000/api/orders", {
           headers: { Authorization: `Bearer ${token}` },
         });
-        // Count orders with status 'pending'
-        const pendingOrders = response.data.filter(order => order.status === "pending");
-        setCartCount(pendingOrders.length);
+        setCartCount(res.data.length);
       } catch (err) {
-        console.error("Failed to fetch orders:", err);
+        console.error("Error fetching cart count:", err);
+        setCartCount(0);
       }
     };
-    fetchOrders();
-  }, [token]);
+    fetchCartCount();
+  }, [token, setCartCount]);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
+    logout();
     navigate("/login");
   };
 
   return (
-    <nav className="bg-gradient-to-r from-blue-600 to-indigo-600 shadow-md p-4 flex justify-between items-center text-white font-inter">
-      <Link to="/" className="text-2xl font-bold hover:scale-105 transition-transform">
-        MyStore
-      </Link>
+    <nav className="bg-white shadow-md sticky top-0 z-50">
+      <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+        {/* Logo */}
+        <Link to="/" className="text-2xl font-bold text-blue-600">
+          MyShop
+        </Link>
 
-      <div className="flex items-center gap-4">
-        {!token ? (
-          <>
-            <Link to="/login" className="hover:underline font-medium transition">
+        {/* Navigation Links */}
+        <div className="flex items-center gap-6">
+          <Link
+            to="/"
+            className="text-gray-700 hover:text-blue-600 transition-colors"
+          >
+            Home
+          </Link>
+
+          {token && (
+            <button
+              onClick={() => navigate("/orders")}
+              className="relative text-gray-700 hover:text-blue-600 transition-colors"
+            >
+              Cart
+              <span className="ml-1 bg-blue-600 text-white text-xs font-semibold px-2 py-0.5 rounded-full">
+                {cartCount ?? 0}
+              </span>
+            </button>
+          )}
+
+          {token ? (
+            <>
+              <span className="text-gray-600">{user?.username ?? "User"}</span>
+              <button
+                onClick={handleLogout}
+                className="bg-red-500 text-white px-3 py-1 rounded-lg hover:bg-red-600 transition-colors"
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/login"
+              className="bg-blue-600 text-white px-4 py-1.5 rounded-lg hover:bg-blue-700 transition-colors"
+            >
               Login
             </Link>
-            <Link to="/register" className="hover:underline font-medium transition">
-              Register
-            </Link>
-          </>
-        ) : (
-          <>
-            {/* Basket icon with count */}
-            <Link to="/orders" className="relative hover:scale-105 transition-transform">
-              🛒
-              {cartCount > 0 && (
-                <span className="absolute -top-2 -right-3 bg-red-500 text-white rounded-full px-2 text-xs font-bold">
-                  {cartCount}
-                </span>
-              )}
-            </Link>
-
-            <button
-              onClick={handleLogout}
-              className="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-md shadow-md transition"
-            >
-              Logout
-            </button>
-          </>
-        )}
+          )}
+          {user?.role === "admin" && (
+  <Link to="/admin" className="text-gray-700 hover:text-blue-600">Admin</Link>
+)}
+        </div>
       </div>
     </nav>
   );

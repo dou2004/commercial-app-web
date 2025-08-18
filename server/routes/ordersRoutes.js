@@ -1,32 +1,22 @@
-// In ordersRoutes.js
-import express from 'express';
+import express from "express";
 import {
   getAllOrders,
   getOrderById,
   addOrder,
   updateOrder,
   deleteOrder,
-} from '../controllers/ordersControllers.js';
-import jwt from 'jsonwebtoken';
+} from "../controllers/ordersControllers.js";
+import authMiddleware from "../middleware/auth.js";
 
 const router = express.Router();
 
-const authMiddleware = (req, res, next) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  if (!token) return res.status(401).json({ message: 'No token provided' });
-  try {
-    const decoded = jwt.verify(token, 'your_jwt_secret');
-    req.user = decoded;
-    next();
-  } catch (err) {
-    res.status(401).json({ message: 'Invalid token' });
-  }
-};
+// All routes protected by authMiddleware
+router.use(authMiddleware);
 
-router.get('/', authMiddleware, getAllOrders);
-router.get('/:id', authMiddleware, getOrderById);
-router.post('/', authMiddleware, addOrder);
-router.put('/:id', authMiddleware, updateOrder);
-router.delete('/:id', authMiddleware, deleteOrder);
+router.get("/", getAllOrders);
+router.get("/:id", getOrderById);
+router.post("/", addOrder);
+router.put("/:id", updateOrder);
+router.delete("/:id", deleteOrder);
 
 export default router;

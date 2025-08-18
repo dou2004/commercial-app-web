@@ -10,19 +10,26 @@ const authMiddleware = (req, res, next) => {
   const token = authHeader.split(' ')[1];
 
   try {
-    // Verify the token (replace 'your_jwt_secret' with your actual secret)
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'mysecretkey');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    
+    if (!decoded.userId) {
+      return res.status(401).json({ error: 'Invalid token format' });
+    }
 
-    // Attach user info to request
-    req.user = {
+    // Add role to req.user
+    req.user = { 
       userId: decoded.userId,
-      email: decoded.email,
-      name: decoded.name,
+      role: decoded.role || 'user'  // default to 'user' if not provided
     };
 
     next();
   } catch (err) {
     console.error('JWT verification failed:', err);
+    
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).json({ error: 'Token expired' });
+    }
+    
     return res.status(401).json({ error: 'Invalid token' });
   }
 };

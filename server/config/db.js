@@ -11,6 +11,7 @@ const pool = new Pool({
   user: process.env.DB_USER || 'postgres',
   password: process.env.DB_PASSWORD || '93479401',
   database: process.env.DB_NAME || 'ecommerce_db',
+  JWT_SECRET: process.env.JWT_SECRET || 'mysecretkey',
 });
 
 export default pool;
