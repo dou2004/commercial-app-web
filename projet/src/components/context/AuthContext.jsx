@@ -10,7 +10,7 @@ export const AuthProvider = ({ children }) => {
     const savedToken = localStorage.getItem("token");
     if (savedToken) {
       const decoded = jwtDecode(savedToken); // decode JWT
-      return { id: decoded.userId, role: decoded.role, username: decoded.username };
+      return { id: decoded.userId, name: decoded.name, role: decoded.role };
     }
     return null;
   });

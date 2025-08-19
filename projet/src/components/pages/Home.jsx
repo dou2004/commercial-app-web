@@ -58,7 +58,7 @@ function Home() {
 
   return (
     <div className="min-h-screen p-6">
-      {user && <p className="mb-4">Welcome, {user.username}!</p>} 
+      {user && <p className="text-slate-800 mb-4">Welcome, {user?.name ?? "User"}!</p>} 
 
       {error && <div className="text-red-600 mb-4">{error}</div>}
       {cartMessage && <div className="text-green-600 mb-4">{cartMessage}</div>}
