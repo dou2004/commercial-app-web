@@ -97,7 +97,7 @@ function Products() {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-emerald-500 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto mb-4"></div>
           <p className="text-slate-600">Loading products...</p>
         </div>
       </div>
@@ -107,10 +107,10 @@ function Products() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Hero Section */}
-      <div className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="bg-gradient-to-r from-blue-600 to-purple-700 text-white py-12 z-0">
+        <div className="max-w-6xl mx-auto text-center">
           <h1 className="text-4xl font-bold mb-4">Our Products</h1>
-          <p className="text-emerald-100 text-lg">Discover our amazing collection of high-quality products</p>
+          <p className="text-xl mb-8 opacity-90">Discover our amazing collection of high-quality products</p>
         </div>
       </div>
 
@@ -157,7 +157,7 @@ function Products() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search by name or description..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
 
@@ -167,7 +167,7 @@ function Products() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="name">Name (A-Z)</option>
                 <option value="price-low">Price (Low to High)</option>
@@ -189,14 +189,7 @@ function Products() {
                   onChange={(e) => setPriceRange([Number.parseInt(e.target.value), priceRange[1]])}
                   className="flex-1"
                 />
-                <input
-                  type="range"
-                  min="0"
-                  max="1000"
-                  value={priceRange[1]}
-                  onChange={(e) => setPriceRange([priceRange[0], Number.parseInt(e.target.value)])}
-                  className="flex-1"
-                />
+                
               </div>
             </div>
           </div>
@@ -217,13 +210,13 @@ function Products() {
                 />
               </div>
               <div className="p-6">
-                <h3 className="text-lg font-bold text-slate-800 mb-2 group-hover:text-emerald-600 transition-colors">
+                <h3 className="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600 transition-colors">
                   {product.name}
                 </h3>
                 <p className="text-slate-600 text-sm mb-4 line-clamp-2">{product.description}</p>
 
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-2xl font-bold text-emerald-600">${product.price}</span>
+                  <span className="text-2xl font-bold text-blue-600">${product.price}</span>
                   <span
                     className={`text-sm px-2 py-1 rounded-full ${
                       product.stock > 0 ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
@@ -239,7 +232,7 @@ function Products() {
                   className={`w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 ${
                     product.stock === 0
                       ? "bg-slate-200 text-slate-500 cursor-not-allowed"
-                      : "bg-emerald-600 text-white hover:bg-emerald-700 hover:shadow-lg transform hover:-translate-y-0.5"
+                      : "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-lg transform hover:-translate-y-0.5"
                   }`}
                 >
                   {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
@@ -260,7 +253,7 @@ function Products() {
                 setPriceRange([0, 1000])
                 setSortBy("name")
               }}
-              className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
+              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               Clear Filters
             </button>

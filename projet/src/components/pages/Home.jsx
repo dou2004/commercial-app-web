@@ -3,22 +3,31 @@
 import { useState, useEffect } from "react"
 import axios from "axios"
 import { useNavigate } from "react-router-dom"
-import { useAuth } from "../context/AuthContext"  
+import { useAuth } from "../context/AuthContext"
 
 function Home() {
-  const { token, user } = useAuth() // Use the custom hook to access auth context
+  const { token, user } = useAuth()
   const [products, setProducts] = useState([])
+  const [featuredProducts, setFeaturedProducts] = useState([])
+  const [categories, setCategories] = useState([])
   const [error, setError] = useState("")
   const [cartMessage, setCartMessage] = useState("")
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchData = async () => {
       try {
         setLoading(true)
         const response = await axios.get("http://localhost:5000/api/products")
-        setProducts(response.data)
+        const allProducts = response.data
+        setProducts(allProducts)
+
+        setFeaturedProducts(allProducts.slice(0, 4))
+
+        // Extract unique categories from products
+        const uniqueCategories = [...new Set(allProducts.map((p) => p.category || "General"))]
+        setCategories(uniqueCategories.slice(0, 6))
       } catch (err) {
         setError("Failed to load products. Please try again.")
         console.error("Error fetching products:", err)
@@ -26,63 +35,200 @@ function Home() {
         setLoading(false)
       }
     }
-    fetchProducts()
+    fetchData()
   }, [])
+
   const handleAddToCart = async (productId) => {
-  try {
-    // Get token from context instead of localStorage for consistency
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-    
-    await axios.post(
-      "http://localhost:5000/api/orders",
-      { product_id: productId, status: "pending" }, // Removed quantity as your backend doesn't use it
-      { 
-        headers: { 
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        } 
+    try {
+      // Get token from context instead of localStorage for consistency
+      if (!token) {
+        navigate("/login")
+        return
       }
-    );
-    setCartMessage("Product added to cart!");
-    setTimeout(() => setCartMessage(""), 3000);
-  } catch (err) {
-    setError(err.response?.data?.error || "Failed to add product to cart");
-    console.error("Error adding to cart:", err);
+
+      await axios.post(
+        "http://localhost:5000/api/orders",
+        { product_id: productId, status: "pending" }, // Removed quantity as your backend doesn't use it
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        },
+      )
+      setCartMessage("Product added to cart!")
+      setTimeout(() => setCartMessage(""), 3000)
+    } catch (err) {
+      setError(err.response?.data?.error || "Failed to add product to cart")
+      console.error("Error adding to cart:", err)
+    }
   }
-}
 
-
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading amazing products...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <div className="min-h-screen p-6">
-      {user && <p className="text-slate-800 mb-4">Welcome, {user?.name ?? "User"}!</p>} 
+    <div className="min-h-screen bg-slate-50">
+      <div className="bg-gradient-to-r from-blue-600 to-purple-700 text-white py-12 z-0">
+        <div className="max-w-6xl mx-auto text-center">
+          <h1 className="text-5xl font-bold mb-4">Discover Amazing Products</h1>
+          <p className="text-xl mb-8 opacity-90">
+            Premium quality items at unbeatable prices. Limited time offers available now!
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <button
+              onClick={() => navigate("/products")}
+              className="bg-white text-blue-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+            >
+              Shop Now
+            </button>
+            <button
+              onClick={() => navigate("/categories")}
+              className="border-2 border-white px-8 py-3 rounded-lg font-semibold hover:bg-white hover:text-blue-600 transition-colors"
+            >
+              Browse Categories
+            </button>
+          </div>
+        </div>
+        <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full -translate-y-32 translate-x-32"></div>
+        <div className="absolute bottom-0 left-0 w-48 h-48 bg-white opacity-10 rounded-full translate-y-24 -translate-x-24"></div>
+      </div>
 
-      {error && <div className="text-red-600 mb-4">{error}</div>}
-      {cartMessage && <div className="text-green-600 mb-4">{cartMessage}</div>}
+      {user && (
+        <div className="max-w-6xl mx-auto px-6 mb-8">
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+            <p className="text-green-800">Welcome back, {user?.name ?? "User"}! 🎉</p>
+          </div>
+        </div>
+      )}
 
-      {loading ? (
-        <p>Loading products...</p>
-      ) : (
+      {error && (
+        <div className="max-w-6xl mx-auto px-6 mb-8">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <p className="text-red-600">{error}</p>
+          </div>
+        </div>
+      )}
+
+      {cartMessage && (
+        <div className="max-w-6xl mx-auto px-6 mb-8">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <p className="text-blue-600">{cartMessage}</p>
+          </div>
+        </div>
+      )}
+
+      <section className="max-w-6xl mx-auto px-6 mb-16">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-bold text-gray-800 mb-4">Featured Products</h2>
+          <p className="text-gray-600">Hand-picked items just for you</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {featuredProducts.map((product) => (
+            <div
+              key={product.id}
+              className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden group"
+            >
+              <div className="h-48 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
+                <span className="text-4xl opacity-50">📦</span>
+              </div>
+              <div className="p-6">
+                <h3 className="font-bold text-lg mb-2 group-hover:text-blue-600 transition-colors">{product.name}</h3>
+                <p className="text-gray-600 text-sm mb-3 line-clamp-2">{product.description}</p>
+                <div className="flex items-center justify-between">
+                  <span className="text-2xl font-bold text-blue-600">${product.price}</span>
+                  <button
+                    disabled={product.stock === 0}
+                    onClick={() => handleAddToCart(product.id)}
+                    className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors"
+                  >
+                    {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-gray-50 py-16 mb-16">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-800 mb-4">Shop by Category</h2>
+            <p className="text-gray-600">Find exactly what you're looking for</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            {categories.map((category, index) => (
+              <button
+                key={category}
+                onClick={() => navigate("/categories")}
+                className="bg-white rounded-lg p-6 text-center hover:shadow-lg transition-shadow duration-300 group"
+              >
+                <div className="text-3xl mb-3">{["🛍️", "👕", "📱", "🏠", "🎮", "📚"][index] || "🛒"}</div>
+                <h3 className="font-semibold text-gray-800 group-hover:text-blue-600 transition-colors">{category}</h3>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-6 mb-16">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-bold text-gray-800 mb-4">Recommended for You</h2>
+          <p className="text-gray-600">Based on your browsing history</p>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-          {products.map(product => (
-            <div key={product.id} className="border p-4 rounded-lg shadow-md">
-              <h3 className="font-bold">{product.name}</h3>
-              <p>{product.description}</p>
-              <p>${product.price}</p>
+          {products.slice(4, 10).map((product) => (
+            <div
+              key={product.id}
+              className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow duration-300"
+            >
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex-1">
+                  <h3 className="font-bold text-lg mb-2">{product.name}</h3>
+                  <p className="text-gray-600 text-sm mb-3">{product.description}</p>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xl font-bold text-blue-600">${product.price}</span>
+                    <span className="text-sm text-gray-500">
+                      {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
+                    </span>
+                  </div>
+                </div>
+              </div>
               <button
                 disabled={product.stock === 0}
                 onClick={() => handleAddToCart(product.id)}
-                className="mt-2 bg-blue-600 text-white px-4 py-2 rounded disabled:bg-gray-400"
+                className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors"
               >
                 {product.stock === 0 ? "Unavailable" : "Add to Cart"}
               </button>
             </div>
           ))}
         </div>
-      )}
+      </section>
+
+      <section className="bg-gradient-to-r from-purple-600 to-blue-600 text-white py-16">
+        <div className="max-w-4xl mx-auto text-center px-6">
+          <h2 className="text-3xl font-bold mb-4">Ready to Start Shopping?</h2>
+          <p className="text-xl mb-8 opacity-90">
+            Join thousands of satisfied customers and discover amazing deals today
+          </p>
+          <button
+            onClick={() => navigate("/products")}
+            className="bg-white text-purple-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+          >
+            View All Products
+          </button>
+        </div>
+      </section>
     </div>
   )
 }

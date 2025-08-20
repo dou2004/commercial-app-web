@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom"
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom"
 import { AuthProvider } from "./components/context/AuthContext.jsx"
 import Header from "./components/Header.jsx"
 import Footer from "./components/Footer.jsx"
@@ -6,23 +6,35 @@ import Home from "./components/pages/Home.jsx"
 import Login from "./components/pages/Login.jsx"
 import Categories from "./components/pages/Categorie.jsx"
 import Products from "./components/pages/Products.jsx"
+import Orders from "./components/pages/Orders.jsx"
 import Dashboard from "./components/pages/Dashboard.jsx"
 import ProtectedRoute from "./components/ProtectedRoute.jsx"
+import Navbar from "./components/Navbar.jsx"
+import Register from "./components/pages/Register.jsx"
+import { useState, useEffect } from "react"
+import ContactPage from "./components/pages/Contactas.jsx"
+import AboutPage from "./components/pages/AboutAs.jsx"
 
 function App() {
   return (
     <AuthProvider>
       <Router>
         <div className="min-h-screen flex flex-col bg-slate-50">
-          <Header />
-          <main className="flex-1">
+          {/* <Header />
+          <Navbar/>
+          <main className="flex-1"> */}
             <Routes>
-              <Route path="/" element={<Home />} />
+            <Route path="/" element={<WebsiteLayout />}>
+            <Route index element={<Navigate to="/Home" />} />
+              <Route path="/Home" element={<Home />} />
+              <Route path="/Register" element={<Register />} />
               <Route path="/login" element={<Login />} />
               <Route path="/categories" element={<Categories />} />
               <Route path="/products" element={<Products />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/about" element={<AboutPage />} />
               <Route
-                path="/dashboard"
+                path="/Dashboard"
                 element={
                   <ProtectedRoute>
                     <Dashboard />
@@ -33,10 +45,11 @@ function App() {
                 path="/orders"
                 element={
                   <ProtectedRoute>
-                    <Dashboard />
+                    < Orders/>
                   </ProtectedRoute>
                 }
-              />
+              /></Route>
+              
               <Route
                 path="/admin"
                 element={
@@ -46,12 +59,52 @@ function App() {
                 }
               />
             </Routes>
-          </main>
-          <Footer />
+          {/* </main>
+          <Footer /> */}
         </div>
       </Router>
     </AuthProvider>
   )
+}
+
+function WebsiteLayout(){
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    const handleSidebarState = (e) => {
+      if (e.type === "mouseenter") setIsSidebarOpen(true);
+      if (e.type === "mouseleave") setIsSidebarOpen(false);
+    };
+
+    const triggerArea = document.querySelector(".fixed.w-16");
+    if (triggerArea) {
+      triggerArea.addEventListener("mouseenter", handleSidebarState);
+      triggerArea.addEventListener("mouseleave", handleSidebarState);
+    }
+
+    return () => {
+      if (triggerArea) {
+        triggerArea.removeEventListener("mouseenter", handleSidebarState);
+        triggerArea.removeEventListener("mouseleave", handleSidebarState);
+      }
+    };
+  }, []);
+
+  return (
+    <div className="flex min-h-screen bg-slate-50">
+      <Navbar />
+      <div
+        className="flex-1 flex flex-col transition-all duration-300"
+        style={{ marginLeft: isSidebarOpen || window.innerWidth >= 768 ? "256px" : "0" }}
+      >
+        <Header />
+        <main className="flex-1 p-6">
+          <Outlet />
+        </main>
+        <Footer />
+      </div>
+    </div>
+  );
 }
 
 export default App

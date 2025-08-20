@@ -16,6 +16,7 @@ export const getAllOrders = async (req, res) => {
   }
 };
 
+
 // Get order by ID
 export const getOrderById = async (req, res) => {
   const { id } = req.params;
@@ -44,6 +45,15 @@ export const addOrder = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).send('Error creating order');
+  }
+};
+export const getAllOrdersAdmin = async (req, res) => {
+  try {
+    const result = await pool.query('SELECT * FROM orders ORDER BY id DESC');
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Error fetching all orders');
   }
 };
 

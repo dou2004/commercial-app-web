@@ -1,161 +1,101 @@
-import { useEffect, useState } from "react";
-import { useAuth } from "./context/AuthContext.jsx";
-import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
+"use client"
 
-function Navbar() {
-  const { token, logout, cartCount, setCartCount, user } = useAuth();
-  const navigate = useNavigate();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+import { useEffect, useState } from "react"
+import { useAuth } from "./context/AuthContext.jsx"
+import {Link,useNavigate} from "react-router-dom"
+
+import axios from "axios"
+
+function Sidebar() {
+  const { token, logout, cartCount, setCartCount, user } = useAuth()
+  const navigate = useNavigate()
+
 
   useEffect(() => {
     const fetchCartCount = async () => {
       if (!token) {
-        setCartCount(0);
-        return;
+        setCartCount(0)
+        return
       }
       try {
         const res = await axios.get("http://localhost:5000/api/orders", {
           headers: { Authorization: `Bearer ${token}` },
-        });
-        setCartCount(res.data.length);
+        })
+        setCartCount(res.data.length)
       } catch (err) {
-        console.error("Error fetching cart count:", err);
-        setCartCount(0);
+        console.error("Error fetching cart count:", err)
+        setCartCount(0)
       }
-    };
-    fetchCartCount();
-  }, [token, setCartCount]);
+    }
+    fetchCartCount()
+  }, [token, setCartCount])
 
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
-  };
+
 
   return (
-    <nav className="bg-white shadow-sm sticky top-0 z-50 border-b border-gray-100">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-        {/* Logo */}
+    <aside className="bg-gradient-to-b from-slate-50 to-white shadow-xl fixed top-0 left-0 h-screen w-64 border-r border-slate-200 flex flex-col z-50 backdrop-blur-sm">
+      <div className="p-6 border-b border-slate-100 bg-white/80 backdrop-blur-sm">
+        <h1 className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+          ShopHub
+        </h1>
+        <p className="text-xs text-slate-500 mt-1">Your shopping destination</p>
+      </div>
+
+      <nav className="flex flex-col p-6 space-y-2 flex-1">
         <Link
-          to="/"
-          className="text-2xl font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
+          to="/home"
+          className="group flex items-center px-4 py-3 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all duration-200 font-medium border border-transparent hover:border-indigo-100"
         >
-          MyShop
+          <span className="w-2 h-2 bg-slate-400 rounded-full mr-3 group-hover:bg-indigo-500 transition-colors"></span>
+          Home
         </Link>
 
-        {/* Navigation Links */}
-        <div className="flex items-center space-x-8">
+        <Link
+          to="/categories"
+          className="group flex items-center px-4 py-3 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all duration-200 font-medium border border-transparent hover:border-indigo-100"
+        >
+          <span className="w-2 h-2 bg-slate-400 rounded-full mr-3 group-hover:bg-indigo-500 transition-colors"></span>
+          Categories
+        </Link>
+
+        <Link
+          to="/products"
+          className="group flex items-center px-4 py-3 text-slate-700 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all duration-200 font-medium border border-transparent hover:border-indigo-100"
+        >
+          <span className="w-2 h-2 bg-slate-400 rounded-full mr-3 group-hover:bg-indigo-500 transition-colors"></span>
+          Products
+        </Link>
+
+        {user?.role === "admin" && (
           <Link
-            to="/"
-            className="text-gray-600 hover:text-indigo-600 transition-colors font-medium"
+            to="/admin"
+            className="group flex items-center px-4 py-3 text-slate-700 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all duration-200 font-medium border border-transparent hover:border-amber-100"
           >
-            Home
+            <span className="w-2 h-2 bg-slate-400 rounded-full mr-3 group-hover:bg-amber-500 transition-colors"></span>
+            Admin
           </Link>
+        )}
+      </nav>
 
-          {/* New Categories & Products */}
-          <Link
-            to="/categories"
-            className="text-gray-600 hover:text-indigo-600 transition-colors font-medium"
-          >
-            Categories
-          </Link>
-
-          <Link
-            to="/products"
-            className="text-gray-600 hover:text-indigo-600 transition-colors font-medium"
-          >
-            Products
-          </Link>
-
-          {user?.role === "admin" && (
-            <Link
-              to="/admin"
-              className="text-gray-600 hover:text-indigo-600 transition-colors font-medium"
-            >
-              Admin
-            </Link>
-          )}
-
-          {token && (
-            <button
-              onClick={() => navigate("/orders")}
-              className="relative text-gray-600 hover:text-indigo-600 transition-colors font-medium flex items-center"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5 mr-1"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
-                />
-              </svg>
-              <span className="absolute -top-2 -right-4 bg-indigo-600 text-white text-xs font-semibold h-5 w-5 flex items-center justify-center rounded-full">
-                {cartCount ?? 0}
-              </span>
-            </button>
-          )}
-
-          {/* User Menu */}
-          {token ? (
-            <div className="relative">
-              <button
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center space-x-2 text-gray-700 font-medium hover:text-indigo-600"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5 text-gray-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                  />
-                </svg>
-                <span>{user?.name ?? "User"}</span>
-              </button>
-
-              {/* Dropdown */}
-              {dropdownOpen && (
-                <div className="absolute right-0 mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg">
-                  <Link
-                    to="/profile"
-                    className="block px-4 py-2 text-gray-700 hover:bg-gray-100"
-                    onClick={() => setDropdownOpen(false)}
-                  >
-                    Profile
-                  </Link>
-                  <button
-                    onClick={handleLogout}
-                    className="w-full text-left px-4 py-2 text-gray-700 hover:bg-gray-100"
-                  >
-                    Logout
-                  </button>
-                </div>
-              )}
+      {token && (
+        <div className="p-6 border-t border-slate-100 bg-white/50 backdrop-blur-sm">
+          <div className="flex items-center justify-between p-4 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border border-indigo-100">
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
+                <span className="text-indigo-600 font-semibold text-sm">🛒</span>
+              </div>
+              <div>
+                <Link to="/orders">
+                  <p className="text-xs text-slate-500 font-medium">Cart Items</p>
+                  <p className="text-lg font-bold text-slate-800">{cartCount}</p>
+                </Link>
+              </div>
             </div>
-          ) : (
-            <Link
-              to="/login"
-              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium"
-            >
-              Login
-            </Link>
-          )}
+          </div>
         </div>
-      </div>
-    </nav>
-  );
+      )}
+    </aside>
+  )
 }
 
-export default Navbar;
+export default Sidebar

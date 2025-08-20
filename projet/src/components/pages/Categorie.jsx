@@ -75,7 +75,7 @@ function Categories() {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-emerald-500 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mx-auto mb-4"></div>
           <p className="text-slate-600">Loading categories...</p>
         </div>
       </div>
@@ -91,7 +91,7 @@ function Categories() {
           <p className="text-slate-600 mb-4">{error}</p>
           <button
             onClick={() => window.location.reload()}
-            className="px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
+            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
             Try Again
           </button>
@@ -103,10 +103,10 @@ function Categories() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Hero Section */}
-      <div className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-16">
+      <div className="bg-gradient-to-r from-blue-600 to-purple-700 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">Shop by Category</h1>
-          <p className="text-xl text-emerald-100 max-w-2xl mx-auto">
+          <p className="text-xl text-blue-100 max-w-2xl mx-auto">
             Discover our wide range of products organized by category. Find exactly what you're looking for.
           </p>
         </div>
@@ -130,7 +130,7 @@ function Categories() {
               </div>
               <div className="p-6">
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xl font-bold text-slate-800 group-hover:text-emerald-600 transition-colors">
+                  <h3 className="text-xl font-bold text-slate-800 group-hover:text-blue-600 transition-colors">
                     {category.name}
                   </h3>
                   <span className="text-sm text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
@@ -138,7 +138,7 @@ function Categories() {
                   </span>
                 </div>
                 <p className="text-slate-600 mb-4">{category.description}</p>
-                <div className="flex items-center text-emerald-600 font-medium group-hover:text-emerald-700">
+                <div className="flex items-center text-blue-600 font-medium group-hover:text-blue-700">
                   <span>Explore Category</span>
                   <svg
                     className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform"
@@ -165,13 +165,13 @@ function Categories() {
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               to="/products"
-              className="px-8 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium"
+              className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
             >
               View All Products
             </Link>
             <Link
               to="/search"
-              className="px-8 py-3 border-2 border-emerald-600 text-emerald-600 rounded-lg hover:bg-emerald-50 transition-colors font-medium"
+              className="px-8 py-3 border-2 border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 transition-colors font-medium"
             >
               Advanced Search
             </Link>

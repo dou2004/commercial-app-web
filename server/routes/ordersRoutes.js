@@ -5,6 +5,7 @@ import {
   addOrder,
   updateOrder,
   deleteOrder,
+  getAllOrdersAdmin
 } from "../controllers/ordersControllers.js";
 import authMiddleware from "../middleware/auth.js";
 
@@ -14,6 +15,7 @@ const router = express.Router();
 router.use(authMiddleware);
 
 router.get("/", getAllOrders);
+router.get("/admin", getAllOrdersAdmin);  // Move this BEFORE /:id
 router.get("/:id", getOrderById);
 router.post("/", addOrder);
 router.put("/:id", updateOrder);
