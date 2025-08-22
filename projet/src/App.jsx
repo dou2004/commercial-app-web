@@ -14,6 +14,11 @@ import Register from "./components/pages/Register.jsx"
 import { useState, useEffect } from "react"
 import ContactPage from "./components/pages/Contactas.jsx"
 import AboutPage from "./components/pages/AboutAs.jsx"
+import CategoryProducts from "./components/pages/CategoryProducts.jsx"
+import ForgotPassword from "./components/pages/ForgotPassword.jsx"
+// import Profile from "./components/pages/Profile.jsx"
+
+
 
 function App() {
   return (
@@ -30,17 +35,21 @@ function App() {
               <Route path="/Register" element={<Register />} />
               <Route path="/login" element={<Login />} />
               <Route path="/categories" element={<Categories />} />
+                <Route path="/products/category/:categorie" element={<CategoryProducts />} />
               <Route path="/products" element={<Products />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/about" element={<AboutPage />} />
-              <Route
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              {/* <Route path="/profile" element={<Profile />} /> */}
+
+              {/* <Route
                 path="/Dashboard"
                 element={
                   <ProtectedRoute>
                     <Dashboard />
                   </ProtectedRoute>
                 }
-              />
+              /> */}
               <Route
                 path="/orders"
                 element={

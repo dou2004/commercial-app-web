@@ -9,11 +9,10 @@ function RegisterPage() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-   
     password: "",
     confirmPassword: "",
-    phone_number: "",
-    adresse: "",
+    phone: "",
+    address: "",
   });
 
   const [loading, setLoading] = useState(false);
@@ -29,7 +28,7 @@ function RegisterPage() {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
-    
+
     if (name === "password") {
       setPasswordRequirements({
         length: value.length >= 6,
@@ -39,12 +38,12 @@ function RegisterPage() {
         specialChar: /[!@#$%^&*]/.test(value),
       });
     }
-    
+
     if (error) setError("");
   };
 
   const validateForm = () => {
-    const { name, email, password, confirmPassword, phone_number } = formData;
+    const { name, email, password, confirmPassword, phone } = formData;
 
     if (!name || !email || !password || !confirmPassword) {
       throw new Error("Veuillez remplir tous les champs obligatoires");
@@ -53,11 +52,9 @@ function RegisterPage() {
     if (password !== confirmPassword) throw new Error("Les mots de passe ne correspondent pas");
     if (password.length < 6) throw new Error("Le mot de passe doit contenir au moins 6 caractères");
     if (!/(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[!@#$%^&*])/.test(password)) {
-      throw new Error(
-        "Le mot de passe doit contenir une majuscule, une minuscule, un chiffre et un symbole"
-      );
+      throw new Error("Le mot de passe doit contenir une majuscule, une minuscule, un chiffre et un symbole");
     }
-    if (phone_number && !/^\+216\d{8}$/.test(phone_number)) {
+    if (phone && !/^\+216\d{8}$/.test(phone)) {
       throw new Error("Veuillez entrer un numéro de téléphone tunisien valide (+216XXXXXXXX)");
     }
   };
@@ -120,21 +117,17 @@ function RegisterPage() {
             )}
 
             <form onSubmit={handleRegister} className="space-y-5">
-              
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Nom complet *</label>
-                  <input
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-                    required
-                  />
-                </div>
-
-               
-              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nom complet *</label>
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                  required
+                />
+              </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
@@ -178,19 +171,19 @@ function RegisterPage() {
                 <div className="bg-gray-50 p-3 rounded-lg">
                   <h4 className="text-sm font-medium text-gray-700 mb-2">Exigences du mot de passe:</h4>
                   <ul className="text-xs text-gray-600 space-y-1">
-                    <li className={`flex items-center ${passwordRequirements.length ? 'text-green-600' : ''}`}>
+                    <li className={passwordRequirements.length ? 'text-green-600' : ''}>
                       {passwordRequirements.length ? '✓' : '•'} Au moins 6 caractères
                     </li>
-                    <li className={`flex items-center ${passwordRequirements.uppercase ? 'text-green-600' : ''}`}>
+                    <li className={passwordRequirements.uppercase ? 'text-green-600' : ''}>
                       {passwordRequirements.uppercase ? '✓' : '•'} Une majuscule (A-Z)
                     </li>
-                    <li className={`flex items-center ${passwordRequirements.lowercase ? 'text-green-600' : ''}`}>
+                    <li className={passwordRequirements.lowercase ? 'text-green-600' : ''}>
                       {passwordRequirements.lowercase ? '✓' : '•'} Une minuscule (a-z)
                     </li>
-                    <li className={`flex items-center ${passwordRequirements.number ? 'text-green-600' : ''}`}>
+                    <li className={passwordRequirements.number ? 'text-green-600' : ''}>
                       {passwordRequirements.number ? '✓' : '•'} Un chiffre (0-9)
                     </li>
-                    <li className={`flex items-center ${passwordRequirements.specialChar ? 'text-green-600' : ''}`}>
+                    <li className={passwordRequirements.specialChar ? 'text-green-600' : ''}>
                       {passwordRequirements.specialChar ? '✓' : '•'} Un symbole (!@#$%^&*)
                     </li>
                   </ul>
@@ -202,9 +195,9 @@ function RegisterPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Téléphone</label>
                   <input
                     type="tel"
-                    name="phone_number"
+                    name="phone"
                     placeholder="+216XXXXXXXX"
-                    value={formData.phone_number}
+                    value={formData.phone}
                     onChange={handleInputChange}
                     className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
                   />
@@ -214,8 +207,8 @@ function RegisterPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1">Adresse</label>
                   <input
                     type="text"
-                    name="adresse"
-                    value={formData.adresse}
+                    name="address"
+                    value={formData.address}
                     onChange={handleInputChange}
                     className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
                   />
@@ -227,26 +220,13 @@ function RegisterPage() {
                 disabled={loading}
                 className={`w-full py-3 px-4 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition ${loading ? 'opacity-75 cursor-not-allowed' : ''}`}
               >
-                {loading ? (
-                  <span className="flex items-center justify-center">
-                    <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Création du compte...
-                  </span>
-                ) : (
-                  "S'inscrire"
-                )}
+                {loading ? "Création du compte..." : "S'inscrire"}
               </button>
             </form>
 
             <div className="mt-6 text-center text-sm text-gray-500">
               Vous avez déjà un compte?{' '}
-              <Link 
-                to="/login" 
-                className="font-medium text-indigo-600 hover:text-indigo-500"
-              >
+              <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
                 Se connecter
               </Link>
             </div>

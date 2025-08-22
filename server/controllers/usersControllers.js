@@ -28,12 +28,13 @@ export const getUserById = async (req, res) => {
 };
 
 // Add a new user
+
 export const addUser = async (req, res) => {
-  const { name, email } = req.body;
+  const { name, email, phone, address } = req.body;
   try {
     const result = await pool.query(
-      'INSERT INTO users (name, email) VALUES ($1, $2) RETURNING *',
-      [name, email]
+      'INSERT INTO users (name, email, phone, address) VALUES ($1, $2, $3, $4) RETURNING *',
+      [name, email, phone, address]
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -46,16 +47,15 @@ export const addUser = async (req, res) => {
 export const updateUser = async (req, res) => {
   const { id } = req.params;
 
-  // Only allow the logged-in user to update their own profile
   if (parseInt(id) !== req.user.userId) {
     return res.status(403).json({ error: "Forbidden" });
   }
 
-  const { name, email } = req.body;
+  const { name, email, phone, address } = req.body;
   try {
     const result = await pool.query(
-      "UPDATE users SET name=$1, email=$2 WHERE id=$3 RETURNING *",
-      [name, email, id]
+      "UPDATE users SET name=$1, email=$2, phone=$3, address=$4 WHERE id=$5 RETURNING *",
+      [name, email, phone, address, id]
     );
 
     if (result.rows.length === 0)
@@ -67,6 +67,7 @@ export const updateUser = async (req, res) => {
     res.status(500).send("Error updating user");
   }
 };
+
 
 export const deleteUser = async (req, res) => {
   const { id } = req.params;

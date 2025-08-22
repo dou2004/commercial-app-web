@@ -13,8 +13,9 @@ function Home() {
   const [error, setError] = useState("")
   const [cartMessage, setCartMessage] = useState("")
   const [loading, setLoading] = useState(true)
+    if (!localStorage.getItem("cart")) localStorage.setItem("cart", JSON.stringify([]));
   const navigate = useNavigate()
-
+ const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem("cart")) || [])
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -40,22 +41,35 @@ function Home() {
 
   const handleAddToCart = async (productId) => {
     try {
-      // Get token from context instead of localStorage for consistency
       if (!token) {
         navigate("/login")
         return
       }
+      const product = products.find((p) => p.id === productId)
+      const existProduct = cartItems.find((item) => item.id === productId)
+      if (existProduct) {
+        cartItems.map((item) => {
+          if (item.id === productId) {
+            item.quantity += 1
+          }
+          return item
+        })
+        setCartItems([...cartItems])
+        localStorage.setItem("cart", JSON.stringify(cartItems))
+      }
+      else
+      {const productAdded = { ...product, quantity: 1 }
 
-      await axios.post(
-        "http://localhost:5000/api/orders",
-        { product_id: productId, status: "pending" }, // Removed quantity as your backend doesn't use it
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        },
-      )
+  // build new array using current cartItems
+  const updatedCart = [...cartItems, productAdded]
+
+  // update state
+  setCartItems(updatedCart)
+
+  // update localStorage with fresh value
+  localStorage.setItem("cart", JSON.stringify(updatedCart))
+}
+
       setCartMessage("Product added to cart!")
       setTimeout(() => setCartMessage(""), 3000)
     } catch (err) {
@@ -78,8 +92,8 @@ function Home() {
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="bg-gradient-to-r from-blue-600 to-purple-700 text-white py-12 z-0">
-        <div className="max-w-6xl mx-auto text-center">
-          <h1 className="text-5xl font-bold mb-4">Discover Amazing Products</h1>
+        <div className="max-w-6xl mx-auto text-center relative">
+          <h1 className="text-4xl font-bold mb-4">Discover Amazing Products</h1>
           <p className="text-xl mb-8 opacity-90">
             Premium quality items at unbeatable prices. Limited time offers available now!
           </p>
@@ -197,8 +211,14 @@ function Home() {
                   <p className="text-gray-600 text-sm mb-3">{product.description}</p>
                   <div className="flex items-center justify-between">
                     <span className="text-xl font-bold text-blue-600">${product.price}</span>
-                    <span className="text-sm text-gray-500">
-                      {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
+                    <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          product.stock > 10
+                            ? "bg-green-100 text-green-800"
+                            : product.stock > 0
+                              ? "bg-yellow-100 text-yellow-800"
+                              : "bg-red-100 text-red-800"
+                        }`}>
+                      {product.stock > 0 ? ` in stock` : "Out of stock"}
                     </span>
                   </div>
                 </div>

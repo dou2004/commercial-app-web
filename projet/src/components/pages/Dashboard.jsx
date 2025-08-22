@@ -28,18 +28,46 @@ function Dashboard() {
     description: "",
     price: "",
     stock: "",
+    categorie: "",
+    Image_url:""
   })
+  const [showOrderModal, setShowOrderModal] = useState(false);
+const [selectedOrder, setSelectedOrder] = useState(null);
+const [filter, setFilter] = useState("");
+const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+const [selectedUserOrders, setSelectedUserOrders] = useState([]);
+const [selectedUser, setSelectedUser] = useState(null);
+const viewUserOrders = (userId) => {
+  const userOrders = orders.filter((order) => order.user_id === userId);
+  const user = users.find(u => u.id === userId);
+  setSelectedUserOrders(userOrders);
+  setSelectedUser(user);
+  setIsUserModalOpen(true);
+};
+
+const openOrderModal = (order) => {
+  console.log(order)
+  setSelectedOrder(order);
+  setShowOrderModal(true);
+};
+
+const closeOrderModal = () => {
+  setSelectedOrder(null);
+  setShowOrderModal(false);
+};
+
 
   useEffect(() => {
     if (!token) {
       navigate("/login")
       return
     }
+    
 
     const fetchDashboardData = async () => {
       try {
         setLoading(true)
-        const ordersResponse = await axios.get("http://localhost:5000/api/orders", {
+        const ordersResponse = await axios.get("http://localhost:5000/api/orders/admin", {
           headers: { Authorization: `Bearer ${token}` },
         })
         const productsResponse = await axios.get("http://localhost:5000/api/products", {
@@ -57,13 +85,12 @@ function Dashboard() {
         setProducts(productsData)
         setUsers(usersData)
 
-        // Calculate stats
         const totalOrders = ordersData.length
         const pendingOrders = ordersData.filter((order) => order.status === "pending").length
         const completedOrders = ordersData.filter((order) => order.status === "completed").length
         const totalSpent = ordersData.reduce((sum, order) => {
-          const orderTotal = Number.parseFloat(order.total) || 0
-          return sum + orderTotal
+         
+          return sum + (Number(order.total_amount) || 0);
         }, 0)
 
         setStats({
@@ -81,7 +108,7 @@ function Dashboard() {
     }
 
     fetchDashboardData()
-  }, [token, navigate])
+  }, [token, navigate]);
 
   const handleCancelOrder = async (orderId) => {
     try {
@@ -89,17 +116,15 @@ function Dashboard() {
         headers: { Authorization: `Bearer ${token}` },
       })
 
-      // Refresh orders
       setOrders(orders.filter((order) => order.id !== orderId))
 
-      // Update stats
       const updatedOrders = orders.filter((order) => order.id !== orderId)
       const totalOrders = updatedOrders.length
       const pendingOrders = updatedOrders.filter((order) => order.status === "pending").length
       const completedOrders = updatedOrders.filter((order) => order.status === "completed").length
       const totalSpent = updatedOrders.reduce((sum, order) => {
-        const orderTotal = Number.parseFloat(order.total) || 0
-        return sum + orderTotal
+        const product = products.find((p) => p.id === order.product_id)
+        return sum + (product ? Number(product.price) || 0 : 0)
       }, 0)
 
       setStats({
@@ -122,7 +147,7 @@ function Dashboard() {
       })
       setProducts([...products, response.data])
       setShowProductModal(false)
-      setProductForm({ name: "", description: "", price: "", stock: "" })
+      setProductForm({ name: "", description: "", price: "", stock: "", categorie: "",Image_url:"" })
     } catch (err) {
       setError("Failed to add product. Please try again.")
       console.error("Error adding product:", err)
@@ -138,7 +163,7 @@ function Dashboard() {
       setProducts(products.map((p) => (p.id === editingProduct.id ? response.data : p)))
       setShowProductModal(false)
       setEditingProduct(null)
-      setProductForm({ name: "", description: "", price: "", stock: "" })
+      setProductForm({ name: "", description: "", price: "", stock: "", categorie: "", Image_url:"" })
     } catch (err) {
       setError("Failed to update product. Please try again.")
       console.error("Error updating product:", err)
@@ -167,19 +192,25 @@ function Dashboard() {
         description: product.description,
         price: product.price,
         stock: product.stock,
+        categorie: product.categorie || "",
+        Image_url: product.Image_url || "",
       })
     } else {
       setEditingProduct(null)
-      setProductForm({ name: "", description: "", price: "", stock: "" })
+      setProductForm({ name: "", description: "", price: "", stock: "", categorie: "", Image_url: "" })
     }
     setShowProductModal(true)
   }
 
   const handleUpdateOrderStatus = async (orderId, newStatus) => {
     try {
+      const order = orders.find((o) => o.id === orderId)
       await axios.put(
         `http://localhost:5000/api/orders/${orderId}`,
-        { status: newStatus },
+        {
+          product_id: order.product_id,
+          status: newStatus,
+        },
         { headers: { Authorization: `Bearer ${token}` } },
       )
       setOrders(orders.map((order) => (order.id === orderId ? { ...order, status: newStatus } : order)))
@@ -262,12 +293,13 @@ function Dashboard() {
       </nav>
     </div>
   )
+ 
+
 
   const renderDashboardHome = () => (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold text-slate-800">Dashboard Overview</h1>
 
-      {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
           <div className="flex items-center justify-between">
@@ -318,7 +350,6 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Recent Orders */}
       <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
         <h2 className="text-xl font-semibold text-slate-800 mb-4">Recent Orders</h2>
         <div className="overflow-x-auto">
@@ -326,36 +357,43 @@ function Dashboard() {
             <thead>
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Order ID</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Customer</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Total</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Date</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Price</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {orders.slice(0, 5).map((order) => (
-                <tr key={order.id}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">#{order.id}</td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                        order.status === "completed"
-                          ? "bg-green-100 text-green-800"
-                          : order.status === "pending"
-                            ? "bg-yellow-100 text-yellow-800"
-                            : "bg-blue-100 text-blue-800"
-                      }`}
-                    >
-                      {order.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                    ${(Number(order.total) || 0).toFixed(2)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
-                    {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "N/A"}
-                  </td>
-                </tr>
-              ))}
+              {orders.slice(0, 5).map((order) => {
+                const customer = users.find((u) => u.id === order.user_id)
+                const product = products.find((p) => p.id === order.product_id)
+                
+             
+                return (
+                  <tr key={order.id}>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">#{order.id}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                      {customer ? customer.name : "Unknown User"}
+                    </td>
+                    
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span
+                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                          order.status === "completed"
+                            ? "bg-green-100 text-green-800"
+                            : order.status === "pending"
+                              ? "bg-yellow-100 text-yellow-800"
+                              : "bg-blue-100 text-blue-800"
+                        }`}
+                      >
+                        {order.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                      ${product ? (order.total_amount.toFixed(2)) : "0.00"}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -435,7 +473,6 @@ function Dashboard() {
         )}
       </div>
 
-      {/* Product Modal */}
       {showProductModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-lg w-full max-w-md">
@@ -485,6 +522,26 @@ function Dashboard() {
                     required
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Category</label>
+                  <input
+                    type="text"
+                    value={productForm.categorie}
+                    onChange={(e) => setProductForm({ ...productForm, categorie: e.target.value })}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Image_url</label>
+                  <input
+                    type="text"
+                    value={productForm.Image_url}
+                    onChange={(e) => setProductForm({ ...productForm,Image_url: e.target.value })}
+                    className="w-full border border-slate-300 rounded-lg px-3 py-2"
+                    required
+                  />
+                </div>
               </div>
               <div className="flex justify-end space-x-3 mt-6">
                 <button
@@ -513,11 +570,11 @@ function Dashboard() {
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-semibold text-slate-800">All Orders ({orders.length})</h2>
           <div className="flex gap-2">
-            <select className="border border-slate-300 rounded-lg px-3 py-2 text-sm">
-              <option>All Status</option>
-              <option>Pending</option>
-              <option>Completed</option>
-              <option>Cancelled</option>
+            <select value={filter} onChange={(e) => setFilter(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <option value="">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
             </select>
           </div>
         </div>
@@ -531,15 +588,17 @@ function Dashboard() {
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Order ID</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Customer</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Address</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Phone Number</th>
+
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Status</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Total</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Date</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {orders.map((order) => {
                   const customer = users.find((u) => u.id === order.user_id)
+                  const product = products.find((p) => p.id === order.product_id)
                   return (
                     <tr key={order.id}>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">#{order.id}</td>
@@ -551,6 +610,22 @@ function Dashboard() {
                           <div className="text-sm text-slate-500">{customer ? customer.email : "N/A"}</div>
                         </div>
                       </td>
+                      <td>
+                        <div className="px-6 py-4 whitespace-nowrap">
+                          <div className="text-sm font-medium text-slate-900">
+                            {order ? order.address : "Unknown Phone"}
+                          </div>
+                        </div>
+
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div>
+                          <div className="text-sm font-medium text-slate-900">
+                            {order ? order.phone : "Unknown Address"}
+                          </div>
+                        </div>
+                      </td>
+                     
                       <td className="px-6 py-4 whitespace-nowrap">
                         <select
                           value={order.status}
@@ -568,14 +643,9 @@ function Dashboard() {
                           <option value="cancelled">Cancelled</option>
                         </select>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                        ${(Number(order.total) || 0).toFixed(2)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
-                        {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "N/A"}
-                      </td>
+                     
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        <button className="text-blue-600 hover:text-blue-900">View Details</button>
+                        <button onClick={() => openOrderModal(order)} className="text-blue-600 hover:text-blue-900">View Details</button>
                         {order.status === "pending" && (
                           <button
                             onClick={() => handleCancelOrder(order.id)}
@@ -590,6 +660,42 @@ function Dashboard() {
                 })}
               </tbody>
             </table>
+            {showOrderModal && selectedOrder && (
+  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div className="bg-white p-6 rounded-lg w-full max-w-md">
+      <h3 className="text-lg font-semibold text-slate-800 mb-4">Order Details</h3>
+
+      <p><strong>Order ID:</strong> #{selectedOrder.id}</p>
+      <p><strong>Status:</strong> {selectedOrder.status}</p>
+      <p><strong>Phone:</strong> {selectedOrder.phone}</p>
+      <p><strong>Address:</strong> {selectedOrder.address}</p>
+      <p><strong>Total Amount:</strong> ${selectedOrder.total_amount}</p>
+
+      <h4 className="mt-4 font-semibold">Products:</h4>
+      <ul className="list-disc list-inside">
+
+        {selectedOrder.items?.map((item) => {
+          const product = products.find((p) => p.id === item.product_id);
+          return (
+            <li key={item.product_id}>
+              {product ? product.name : "Unknown Product"} - {item.quantity} x ${item.price}
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="flex justify-end mt-6">
+        <button
+          onClick={closeOrderModal}
+          className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
           </div>
         )}
       </div>
@@ -614,7 +720,6 @@ function Dashboard() {
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">User</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Orders</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Total Spent</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Status</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Actions</th>
                 </tr>
@@ -622,7 +727,8 @@ function Dashboard() {
               <tbody className="divide-y divide-slate-200">
                 {users.map((user) => {
                   const userOrders = orders.filter((order) => order.user_id === user.id)
-                  const totalSpent = userOrders.reduce((sum, order) => sum + (Number(order.total) || 0), 0)
+       
+                    
 
                   return (
                     <tr key={user.id}>
@@ -633,21 +739,57 @@ function Dashboard() {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{userOrders.length} orders</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">${totalSpent.toFixed(2)}</td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">
                           Active
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        <button className="text-blue-600 hover:text-blue-900">View Orders</button>
-                        <button className="text-slate-600 hover:text-slate-900">Edit</button>
+                        <button
+                          onClick={() => viewUserOrders(user.id)} className="text-blue-600 hover:text-blue-900">View Orders</button>
                       </td>
                     </tr>
+                    
                   )
                 })}
               </tbody>
             </table>
+            {isUserModalOpen && selectedUser && (
+  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div className="bg-white rounded-lg shadow-lg p-6 w-96 max-h-[80vh] overflow-y-auto">
+      <h2 className="text-xl font-bold mb-4">{selectedUser.name}'s Orders</h2>
+      {selectedUserOrders.length === 0 ? (
+        <p className="text-slate-600">No orders found.</p>
+      ) : (
+        <ul className="space-y-2">
+          {selectedUserOrders.map(order => (
+            <li key={order.id} className="border p-2 rounded">
+              <p>Order ID: {order.id}</p>
+              <p>Status: {order.status}</p>
+              <p>Total: ${order.total_amount}</p>
+              <p>Date: {new Date(order.created_at).toLocaleDateString()}</p>
+              <p>Items:</p>
+              <ul className="list-disc list-inside">
+                {order.items.map(item => (
+                  <li key={item.id}>
+                    {item.name} - ${item.price} x {item.quantity}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        onClick={() => setIsUserModalOpen(false)}
+        className="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+      >
+        Close
+      </button>
+    </div>
+  </div>
+)}
+
           </div>
         )}
       </div>
@@ -782,4 +924,4 @@ function Dashboard() {
   )
 }
 
-export default Dashboard
+export default Dashboard 

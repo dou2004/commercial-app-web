@@ -92,20 +92,14 @@ function Header() {
                     </Link>
                    
                     {user?.role === "admin" && (
-                       <><Link
-                        to="/dashboard"
-                        className="block px-4 py-2 text-slate-700 hover:bg-slate-100"
-                        onClick={() => setDropdownOpen(false)}
-                      >
-                        Dashboard
-                      </Link>
+                       
                       <Link
                         to="/admin"
                         className="block px-4 py-2 text-slate-700 hover:bg-slate-100"
                         onClick={() => setDropdownOpen(false)}
                       >
-                          Admin Panel
-                        </Link></>
+                          Admin Dashboard
+                        </Link>
                     )}
                     <hr className="my-1" />
                     <button onClick={handleLogout} className="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50">
