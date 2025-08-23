@@ -16,7 +16,7 @@ import ContactPage from "./components/pages/Contactas.jsx"
 import AboutPage from "./components/pages/AboutAs.jsx"
 import CategoryProducts from "./components/pages/CategoryProducts.jsx"
 import ForgotPassword from "./components/pages/ForgotPassword.jsx"
-// import Profile from "./components/pages/Profile.jsx"
+ import Profile from "./components/pages/Profile.jsx"
 
 
 
@@ -40,7 +40,7 @@ function App() {
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
-              {/* <Route path="/profile" element={<Profile />} /> */}
+              <Route path="/profile" element={<Profile />} />
 
               {/* <Route
                 path="/Dashboard"

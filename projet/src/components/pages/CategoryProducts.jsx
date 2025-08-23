@@ -58,7 +58,7 @@ function CategoryProducts() {
                 />
                 <h3 className="text-xl font-bold text-slate-800">{product.name}</h3>
                 <p className="text-slate-600 mb-2">{product.description}</p>
-                <p className="text-blue-600 font-semibold mb-4">${product.price}</p>
+                <p className="text-blue-600 font-semibold mb-4">{product.price} TND</p>
                 <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
                   Add to Cart
                 </button>

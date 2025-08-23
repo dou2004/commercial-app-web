@@ -341,7 +341,7 @@ const closeOrderModal = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-slate-600 text-sm">Total Revenue</p>
-              <p className="text-2xl font-bold text-purple-600">${(Number(stats.totalSpent) || 0).toFixed(2)}</p>
+              <p className="text-2xl font-bold text-purple-600">{(Number(stats.totalSpent) || 0).toFixed(2)} TND</p>
             </div>
             <div className="bg-purple-100 p-3 rounded-full">
               <span className="text-purple-600 text-xl">💰</span>
@@ -363,38 +363,41 @@ const closeOrderModal = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
-              {orders.slice(0, 5).map((order) => {
-                const customer = users.find((u) => u.id === order.user_id)
-                const product = products.find((p) => p.id === order.product_id)
-                
-             
-                return (
-                  <tr key={order.id}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">#{order.id}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                      {customer ? customer.name : "Unknown User"}
-                    </td>
-                    
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                          order.status === "completed"
-                            ? "bg-green-100 text-green-800"
-                            : order.status === "pending"
-                              ? "bg-yellow-100 text-yellow-800"
-                              : "bg-blue-100 text-blue-800"
-                        }`}
-                      >
-                        {order.status}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                      ${product ? (order.total_amount.toFixed(2)) : "0.00"}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
+            {orders.slice(0, 5).map((order) => {
+              const customer = users.find((u) => u.id === order.user_id)
+              
+              // Safely get the total amount with fallback
+              const totalAmount = order.total_amount 
+                ? Number(order.total_amount).toFixed(2) 
+                : '0.00'
+              
+              return (
+                <tr key={order.id}>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">#{order.id}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                    {customer ? customer.name : "Unknown User"}
+                  </td>
+                  
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span
+                      className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
+                        order.status === "completed"
+                          ? "bg-green-100 text-green-800"
+                          : order.status === "pending"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : "bg-blue-100 text-blue-800"
+                      }`}
+                    >
+                      {order.status}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
+                    {totalAmount} TND
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
           </table>
         </div>
       </div>
@@ -439,7 +442,7 @@ const closeOrderModal = () => {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                      ${Number(product.price).toFixed(2)}
+                    {Number(product.price).toFixed(2)} TND
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span
@@ -669,7 +672,7 @@ const closeOrderModal = () => {
       <p><strong>Status:</strong> {selectedOrder.status}</p>
       <p><strong>Phone:</strong> {selectedOrder.phone}</p>
       <p><strong>Address:</strong> {selectedOrder.address}</p>
-      <p><strong>Total Amount:</strong> ${selectedOrder.total_amount}</p>
+      <p><strong>Total Amount:</strong> {selectedOrder.total_amount} TND</p>
 
       <h4 className="mt-4 font-semibold">Products:</h4>
       <ul className="list-disc list-inside">
@@ -678,7 +681,7 @@ const closeOrderModal = () => {
           const product = products.find((p) => p.id === item.product_id);
           return (
             <li key={item.product_id}>
-              {product ? product.name : "Unknown Product"} - {item.quantity} x ${item.price}
+              {product ? product.name : "Unknown Product"} - {item.quantity} x {item.price} TND
             </li>
           );
         })}
@@ -766,13 +769,13 @@ const closeOrderModal = () => {
             <li key={order.id} className="border p-2 rounded">
               <p>Order ID: {order.id}</p>
               <p>Status: {order.status}</p>
-              <p>Total: ${order.total_amount}</p>
+              <p>Total: {order.total_amount} TND</p>
               <p>Date: {new Date(order.created_at).toLocaleDateString()}</p>
               <p>Items:</p>
               <ul className="list-disc list-inside">
                 {order.items.map(item => (
                   <li key={item.id}>
-                    {item.name} - ${item.price} x {item.quantity}
+                    {item.name} - {item.price} TND x {item.quantity}
                   </li>
                 ))}
               </ul>
@@ -806,7 +809,7 @@ const closeOrderModal = () => {
           <div className="space-y-3">
             <div className="flex justify-between py-2">
               <span className="text-slate-600">This Month</span>
-              <span className="font-semibold text-blue-600">${(Number(stats.totalSpent) || 0).toFixed(2)}</span>
+              <span className="font-semibold text-blue-600">{(Number(stats.totalSpent) || 0).toFixed(2)} TND</span>
             </div>
             <div className="flex justify-between py-2">
               <span className="text-slate-600">Total Orders</span>
@@ -815,7 +818,7 @@ const closeOrderModal = () => {
             <div className="flex justify-between py-2">
               <span className="text-slate-600">Average Order</span>
               <span className="font-semibold text-purple-600">
-                ${stats.totalOrders > 0 ? ((Number(stats.totalSpent) || 0) / stats.totalOrders).toFixed(2) : "0.00"}
+                {stats.totalOrders > 0 ? ((Number(stats.totalSpent) || 0) / stats.totalOrders).toFixed(2) : "0.00"} TND
               </span>
             </div>
           </div>
@@ -856,11 +859,11 @@ const closeOrderModal = () => {
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
               <span>Standard Shipping</span>
-              <span className="text-blue-600 text-sm">$5.99</span>
+              <span className="text-blue-600 text-sm">5.99 TND</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
               <span>Express Shipping</span>
-              <span className="text-blue-600 text-sm">$12.99</span>
+              <span className="text-blue-600 text-sm">12.99 TND</span>
             </div>
           </div>
         </div>

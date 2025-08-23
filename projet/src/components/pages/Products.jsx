@@ -6,10 +6,8 @@ import { useAuth } from "../context/AuthContext.jsx"
 import axios from "axios"
 
 function Products() {
-  const { token,  } = useAuth()
+  const { token } = useAuth()
   const navigate = useNavigate()
-  // const [searchParams] = useSearchParams()
-  // const categoryFilter = searchParams.get("category")
 
   const [products, setProducts] = useState([])
   const [filteredProducts, setFilteredProducts] = useState([])
@@ -18,19 +16,36 @@ function Products() {
   const [cartMessage, setCartMessage] = useState("")
   const [searchTerm, setSearchTerm] = useState("")
   const [sortBy, setSortBy] = useState("name")
-  const [priceRange, setPriceRange] = useState([0, 1000])
-  if (!localStorage.getItem("cart")) localStorage.setItem("cart", JSON.stringify([]));
+  const [minPrice, setMinPrice] = useState(0) // Initialize with fallback
+  const [maxPrice, setMaxPrice] = useState(1000) // Initialize with fallback
+  const [priceRange, setPriceRange] = useState([0, 1000]) // Initialize with fallback
 
+  if (!localStorage.getItem("cart")) localStorage.setItem("cart", JSON.stringify([]))
   const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem("cart")) || [])
-
 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         setLoading(true)
         const response = await axios.get("http://localhost:5000/api/products")
-        setProducts(response.data)
-        setFilteredProducts(response.data)
+        const fetchedProducts = response.data
+        setProducts(fetchedProducts)
+        setFilteredProducts(fetchedProducts)
+
+        // Calculate min and max prices from fetched products
+        if (fetchedProducts.length > 0) {
+          const prices = fetchedProducts.map((p) => p.price)
+          const calculatedMinPrice = Math.min(...prices)
+          const calculatedMaxPrice = Math.max(...prices)
+          setMinPrice(calculatedMinPrice)
+          setMaxPrice(calculatedMaxPrice)
+          setPriceRange([calculatedMinPrice, calculatedMaxPrice]) // Set priceRange to real min/max
+        } else {
+          // Fallback if no products are available
+          setMinPrice(0)
+          setMaxPrice(1000)
+          setPriceRange([0, 1000])
+        }
       } catch (err) {
         setError("Failed to load products. Please try again.")
         console.error("Error fetching products:", err)
@@ -40,9 +55,6 @@ function Products() {
     }
     fetchProducts()
   }, [])
-  const prices = products.map(p => p.price);
-const minPrice = Math.min(...prices);
-const maxPrice = Math.max(...prices);
 
   useEffect(() => {
     let filtered = [...products]
@@ -52,7 +64,7 @@ const maxPrice = Math.max(...prices);
       filtered = filtered.filter(
         (product) =>
           product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          product.description.toLowerCase().includes(searchTerm.toLowerCase()),
+          product.description.toLowerCase().includes(searchTerm.toLowerCase())
       )
     }
 
@@ -74,6 +86,7 @@ const maxPrice = Math.max(...prices);
 
     setFilteredProducts(filtered)
   }, [products, searchTerm, sortBy, priceRange])
+
   const handleAddToCart = async (productId) => {
     try {
       if (!token) {
@@ -83,36 +96,17 @@ const maxPrice = Math.max(...prices);
       const product = products.find((p) => p.id === productId)
       const existProduct = cartItems.find((item) => item.id === productId)
       if (existProduct) {
-        cartItems.map((item) => {
-          if (item.id === productId) {
-            item.quantity += 1
-          }
-          return item
-        })
-        setCartItems([...cartItems])
-        localStorage.setItem("cart", JSON.stringify(cartItems))
+        const updatedCart = cartItems.map((item) =>
+          item.id === productId ? { ...item, quantity: item.quantity + 1 } : item
+        )
+        setCartItems(updatedCart)
+        localStorage.setItem("cart", JSON.stringify(updatedCart))
+      } else {
+        const productAdded = { ...product, quantity: 1 }
+        const updatedCart = [...cartItems, productAdded]
+        setCartItems(updatedCart)
+        localStorage.setItem("cart", JSON.stringify(updatedCart))
       }
-      else
-      {const productAdded = { ...product, quantity: 1 }
-
-  // build new array using current cartItems
-  const updatedCart = [...cartItems, productAdded]
-
-  // update state
-  setCartItems(updatedCart)
-
-  // update localStorage with fresh value
-  localStorage.setItem("cart", JSON.stringify(updatedCart))}
-      // await axios.post(
-      //   "http://localhost:5000/api/orders",
-      //   { product_id: productId, status: "pending" },
-      //   {
-      //     headers: {
-      //       Authorization: `Bearer ${token}`,
-      //       "Content-Type": "application/json",
-      //     },
-      //   },
-      // )
 
       setCartMessage("Product added to cart!")
       setTimeout(() => setCartMessage(""), 3000)
@@ -207,7 +201,7 @@ const maxPrice = Math.max(...prices);
             {/* Price Range */}
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                Price Range: ${priceRange[0]} - ${priceRange[1]}
+                Price Range: {priceRange[0]}TND - {priceRange[1]}TND
               </label>
               <div className="flex items-center space-x-4">
                 <input
@@ -215,7 +209,7 @@ const maxPrice = Math.max(...prices);
                   min={minPrice}
                   max={maxPrice}
                   value={priceRange[0]}
-                  onChange={(e) => setPriceRange([Number.parseInt(e.target.value),Number.parseInt(priceRange[1])])}
+                  onChange={(e) => setPriceRange([Number.parseInt(e.target.value), priceRange[1]])}
                   className="flex-1"
                 />
                 <input
@@ -223,7 +217,7 @@ const maxPrice = Math.max(...prices);
                   min={minPrice}
                   max={maxPrice}
                   value={priceRange[1]}
-                  onChange={(e) => setPriceRange([Number.parseInt(priceRange[0]),Number.parseInt(e.target.value)])}
+                  onChange={(e) => setPriceRange([priceRange[0], Number.parseInt(e.target.value)])}
                   className="flex-1"
                 />
               </div>
@@ -240,11 +234,10 @@ const maxPrice = Math.max(...prices);
             >
               <div className="aspect-w-1 aspect-h-1 overflow-hidden">
                 <img
-  src={product.image_url || `/placeholder.svg?height=250&width=250&query=${product.name}`}
-  alt={product.name}
-  className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-/>
-
+                  src={product.image_url || `/placeholder.svg?height=250&width=250&query={product.name}TND`}
+                  alt={product.name}
+                  className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+                />
               </div>
               <div className="p-6">
                 <h3 className="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600 transition-colors">
@@ -253,11 +246,11 @@ const maxPrice = Math.max(...prices);
                 <p className="text-slate-600 text-sm mb-4 line-clamp-2">{product.description}</p>
 
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-2xl font-bold text-blue-600">${product.price}</span>
+                  <span className="text-2xl font-bold text-blue-600">{product.price}TND</span>
                   <span
-                    className={`text-sm px-2 py-1 rounded-full ${
+                    className={`text-sm px-2 py-1 rounded-full {
                       product.stock > 10 ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
-                    }`}
+                    }`} TND
                   >
                     {product.stock > 0 ? ` in stock` : "Out of stock"}
                   </span>
@@ -287,7 +280,7 @@ const maxPrice = Math.max(...prices);
             <button
               onClick={() => {
                 setSearchTerm("")
-                setPriceRange([0, 1000])
+                setPriceRange([minPrice, maxPrice])
                 setSortBy("name")
               }}
               className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"

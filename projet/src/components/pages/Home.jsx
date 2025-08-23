@@ -112,8 +112,8 @@ function Home() {
             </button>
           </div>
         </div>
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full -translate-y-32 translate-x-32"></div>
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-white opacity-10 rounded-full translate-y-24 -translate-x-24"></div>
+ <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full -translate-y-32"></div>
+  <div className="absolute bottom-0 left-0 w-48 h-48 bg-white opacity-10 rounded-full translate-y-24"></div>
       </div>
 
       {user && (
@@ -152,13 +152,17 @@ function Home() {
               className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden group"
             >
               <div className="h-48 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-                <span className="text-4xl opacity-50">📦</span>
+               <img
+                  src={product.image_url || `/placeholder.svg?height=250&width=250&query={product.name}`}
+                  alt={product.name}
+                  className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
+                />
               </div>
               <div className="p-6">
                 <h3 className="font-bold text-lg mb-2 group-hover:text-blue-600 transition-colors">{product.name}</h3>
                 <p className="text-gray-600 text-sm mb-3 line-clamp-2">{product.description}</p>
                 <div className="flex items-center justify-between">
-                  <span className="text-2xl font-bold text-blue-600">${product.price}</span>
+                  <span className="text-2xl font-bold text-blue-600">{product.price} TND</span>
                   <button
                     disabled={product.stock === 0}
                     onClick={() => handleAddToCart(product.id)}
@@ -210,7 +214,7 @@ function Home() {
                   <h3 className="font-bold text-lg mb-2">{product.name}</h3>
                   <p className="text-gray-600 text-sm mb-3">{product.description}</p>
                   <div className="flex items-center justify-between">
-                    <span className="text-xl font-bold text-blue-600">${product.price}</span>
+                    <span className="text-xl font-bold text-blue-600">{product.price} TND</span>
                     <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
                           product.stock > 10
                             ? "bg-green-100 text-green-800"
