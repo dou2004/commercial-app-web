@@ -5,18 +5,18 @@ import { useAuth } from "../context/AuthContext"
 import { useNavigate } from "react-router-dom"
 
 export default function Profile() {
-  const { token, user, logout } = useAuth()
+  const { token, user, logout, wishlistCount, cartCount } = useAuth()
   const [activeTab, setActiveTab] = useState("info")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [message] = useState("")
 
-  // Données dynamiques (API)
-  const [addresses] = useState([])
+  const [addresses, setAddresses] = useState([])
   const [orders, setOrders] = useState([])
+  const [wishlist, setWishlist] = useState([])
 
   const navigate = useNavigate()
-  console.log("user :",user)
+
   useEffect(() => {
     if (!token) {
       navigate("/login")
@@ -26,11 +26,24 @@ export default function Profile() {
     const fetchData = async () => {
       try {
         setLoading(true)
-        const [ ordersRes] = await Promise.all([
-          axios.get("http://localhost:5000/api/carts", { headers: { Authorization: `Bearer ${token}` } }),
+
+        // ✅ Fetch orders from API
+        const [ordersRes] = await Promise.all([
+          axios.get("http://localhost:5000/api/carts", {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
         ])
 
         setOrders(ordersRes.data)
+
+        // ✅ Load wishlist from localStorage
+        const storedWishlist = JSON.parse(localStorage.getItem("wishlist")) || []
+        setWishlist(storedWishlist)
+
+        // ✅ Load addresses (later from API, for now from localStorage if exists)
+        const storedAddresses = JSON.parse(localStorage.getItem("addresses")) || []
+        setAddresses(storedAddresses)
+
       } catch (err) {
         setError("Failed to load profile data")
       } finally {
@@ -41,10 +54,9 @@ export default function Profile() {
     fetchData()
   }, [token, navigate])
 
- const handleLogout = () => {
+  const handleLogout = () => {
     logout()
     navigate("/login")
-    
   }
 
   if (loading) {
@@ -56,8 +68,9 @@ export default function Profile() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br  p-6">
+    <div className="min-h-screen bg-gradient-to-br p-6">
       <div className="max-w-5xl mx-auto bg-white shadow-xl rounded-2xl p-8">
+        
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-3xl font-bold text-gray-800">My Profile</h1>
@@ -76,9 +89,9 @@ export default function Profile() {
         <div className="flex gap-4 border-b pb-2 mb-6">
           {[
             { key: "info", label: "Personal Info" },
-            { key: "addresses", label: "Addresses" },
-            { key: "wishlist", label: "Wishlist" },
-            { key: "orders", label: "Orders" },
+            { key: "wishlist", label: `Wishlist (${wishlistCount})` },
+            { key: "orders", label: `Orders (${orders.length})` },
+
             { key: "settings", label: "Settings" },
           ].map((tab) => (
             <button
@@ -97,6 +110,7 @@ export default function Profile() {
 
         {/* Content */}
         <div className="mt-4">
+          {/* Info */}
           {activeTab === "info" && (
             <div className="p-4 bg-gray-50 rounded-lg">
               <h2 className="text-xl font-semibold mb-4">Personal Info</h2>
@@ -106,41 +120,49 @@ export default function Profile() {
             </div>
           )}
 
-          {activeTab === "addresses" && (
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <h2 className="text-xl font-semibold mb-4">Addresses</h2>
-              {addresses.length === 0 ? (
-                <p>No addresses found.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {addresses.map((addr) => (
-                    <li key={addr.id} className="border p-3 rounded-lg">
-                      {addr.street}, {addr.city}, {addr.country}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+          
 
-          {activeTab === "wishlist" && (
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <h2 className="text-xl font-semibold mb-4">Wishlist</h2>
-              {wishlist.length === 0 ? (
-                <p>No favorite items yet.</p>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {wishlist.map((item) => (
-                    <div key={item.id} className="bg-white shadow rounded-lg p-4">
-                      <h3 className="font-bold">{item.name}</h3>
-                      <p className="text-sm text-gray-600">{item.price} TND</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+          {/* Wishlist */}
+         {activeTab === "wishlist" && (
+  <div className="p-4 bg-gray-50 rounded-lg">
+    <h2 className="text-2xl font-semibold mb-6 text-gray-800">My Wishlist</h2>
+    {wishlist.length === 0 ? (
+      <p className="text-gray-500 text-sm">You haven't added any favorite items yet.</p>
+    ) : (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {wishlist.map((item, i) => (
+          <div
+            key={i}
+            className="bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden group"
+          >
+            {/* Image placeholder or actual image */}
+            <div className="aspect-w-1 aspect-h-1 overflow-hidden rounded-t-xl">
+        <img
+          src={`http://localhost:5000${item.image_url}`}
+          alt={item.name}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+      </div>
 
+            {/* Content */}
+            <div className="p-4">
+              <h3 className="font-semibold text-gray-800 mb-2 truncate">{item.name}</h3>
+              <div className="flex items-center justify-between">
+                <span className="text-blue-600 font-bold">{item.price} TND</span>
+                <button className="text-red-500 hover:text-red-600 transition">
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+)}
+ 
+
+          {/* Orders */}
           {activeTab === "orders" && (
             <div className="p-4 bg-gray-50 rounded-lg">
               <h2 className="text-xl font-semibold mb-4">My Orders</h2>
@@ -151,8 +173,15 @@ export default function Profile() {
                   {orders.map((order) => (
                     <li key={order.id} className="border p-3 rounded-lg">
                       <p><strong>Order #{order.id}</strong></p>
+                      <ul className="list-disc pl-5">
+                        {order.items.map((item, idx) => (
+                          <li key={idx}>
+                            {item.name} (x{item.quantity})
+                          </li>
+                        ))}
+                      </ul>
                       <p>Status: {order.status}</p>
-                      <p>Total: {order.total} TND</p>
+                      <p>Total: {order.total_amount} TND</p>
                     </li>
                   ))}
                 </ul>
@@ -160,6 +189,7 @@ export default function Profile() {
             </div>
           )}
 
+          {/* Settings */}
           {activeTab === "settings" && (
             <div className="p-4 bg-gray-50 rounded-lg">
               <h2 className="text-xl font-semibold mb-4">Settings</h2>

@@ -9,7 +9,7 @@ import axios from "axios"
 import { Search, ShoppingCart, User, X, Menu, Heart, Bell, ChevronDown, Home, Grid, Package, Settings, LogOut, Star, Tag, Award, Zap } from "lucide-react"
 
 function Header() {
-  const { token, logout, cartCount, setCartCount, user } = useAuth()
+  const { token, logout, cartCount, setCartCount, user, wishlistCount } = useAuth()
   const navigate = useNavigate()
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -114,19 +114,19 @@ function Header() {
             {/* Right Side Actions */}
             <div className="flex items-center space-x-3">
               {/* Wishlist */}
-              {token && (
-                <Link to="/wishlist" className="p-2 text-gray-700 hover:text-blue-600 relative hidden sm:block">
-                  <Heart className="w-5 h-5" />
-                </Link>
-              )}
+            {token && (
+  <Link to="/wishlist" className="p-2 text-gray-700 hover:text-blue-600 relative hidden sm:block">
+    <Heart className="w-5 h-5" />
+    {wishlistCount > 0 && (
+      <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+        {wishlistCount}
+      </span>
+    )}
+  </Link>
+)}
+
               
-              {/* Notifications */}
-              {token && (
-                <button className="p-2 text-gray-700 hover:text-blue-600 relative hidden md:block">
-                  <Bell className="w-5 h-5" />
-                  <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">3</span>
-                </button>
-              )}
+             
               
               {/* Cart */}
               {token && (

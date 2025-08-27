@@ -18,7 +18,7 @@ import ForgotPassword from "./components/pages/ForgotPassword.jsx"
  import Profile from "./components/pages/Profile.jsx"
 import { ToastContainer } from "react-toastify"
 import Cart from "./components/pages/carts.jsx"
-
+import Wishlist from "./components/pages/Wishlist.jsx"
 
 function App() {
   return (
@@ -54,8 +54,7 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
-
-
+              <Route path="/wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />
 
               {/* <Route
                 path="/Dashboard"

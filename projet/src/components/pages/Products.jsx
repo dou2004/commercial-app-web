@@ -7,7 +7,7 @@ import axios from "axios"
 import { toast } from "react-toastify"
 
 function Products() {
-  const { token,refreshCartCount } = useAuth()
+  const { token,refreshCartCount,refreshWishlistCount } = useAuth()
   const navigate = useNavigate()
 
   const [products, setProducts] = useState([])
@@ -23,6 +23,28 @@ function Products() {
 
   if (!localStorage.getItem("cart")) localStorage.setItem("cart", JSON.stringify([]))
   const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem("cart")) || [])
+// Wishlist
+if (!localStorage.getItem("wishlist")) localStorage.setItem("wishlist", JSON.stringify([]))
+const [wishlist, setWishlist] = useState(JSON.parse(localStorage.getItem("wishlist")) || [])
+const toggleWishlist = (product) => {
+  const exists = wishlist.find((item) => item.id === product.id)
+
+  let updatedWishlist
+  if (exists) {
+    // remove if already there
+    updatedWishlist = wishlist.filter((item) => item.id !== product.id)
+    toast.info("Removed from wishlist")
+  } else {
+    // add if not in wishlist
+    updatedWishlist = [...wishlist, product]
+    toast.success("Added to wishlist ❤️")
+    refreshWishlistCount()
+  }
+
+  setWishlist(updatedWishlist)
+  localStorage.setItem("wishlist", JSON.stringify(updatedWishlist))
+  refreshWishlistCount()
+}
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -286,6 +308,13 @@ function Products() {
         >
           {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
         </button>
+        <button
+  onClick={() => toggleWishlist(product)}
+  className="text-red-500 hover:text-red-700"
+>
+  {wishlist.some((item) => item.id === product.id) ? "❤️" : "🤍"}
+</button>
+
       </div>
     </div>
   ))}

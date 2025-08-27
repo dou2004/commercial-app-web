@@ -87,7 +87,7 @@ function Cart() {
       setModalOpen(false)
       setPhone("")
       setAddress("")
-      alert("Order placed successfully!")
+      
     } catch (err) {
       console.error("Error posting order:", err)
       alert("Failed to place order.")
@@ -107,9 +107,7 @@ function Cart() {
                 <div className="flex-1">
                   <h3 className="font-semibold text-lg">{item.name}</h3>
                   <p className="text-gray-600">Price: {item.price} TND each</p>
-                  <p className="text-sm text-gray-500">
-                    Stock: {item.stock} available
-                  </p>
+                  
                 </div>
                 
                 <div className="flex items-center space-x-4">

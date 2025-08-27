@@ -9,58 +9,83 @@ export const AuthProvider = ({ children }) => {
     const savedToken = localStorage.getItem("token");
     if (savedToken) {
       const decoded = jwtDecode(savedToken);
-      return { id: decoded.userId, name: decoded.name, role: decoded.role, email: decoded.email, createdAt: decoded.createdAt };
+      return { 
+        id: decoded.userId, 
+        name: decoded.name, 
+        role: decoded.role, 
+        email: decoded.email, 
+        createdAt: decoded.createdAt 
+      };
     }
     return null;
   });
-  
-  const [cartCount, setCartCount] = useState(0);
 
-  // Function to calculate cart count from localStorage
+  const [cartCount, setCartCount] = useState(0);
+  const [wishlistCount, setWishlistCount] = useState(0);
+
+  // --- Cart ---
   const calculateCartCount = () => {
     try {
       const cart = JSON.parse(localStorage.getItem("cart")) || [];
-      const totalItems = cart.reduce((total, item) => total + (item.quantity || 1), 0);
-      return totalItems;
+      return cart.reduce((total, item) => total + (item.quantity || 1), 0);
     } catch (error) {
       console.error("Error calculating cart count:", error);
       return 0;
     }
   };
 
-  // Update cart count on initial load and when token changes
+  // --- Wishlist ---
+  const calculateWishlistCount = () => {
+    try {
+      const wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
+      return wishlist.length;
+    } catch (error) {
+      console.error("Error calculating wishlist count:", error);
+      return 0;
+    }
+  };
+
+  // Load counts on mount
   useEffect(() => {
-    const count = calculateCartCount();
-    setCartCount(count);
+    setCartCount(calculateCartCount());
+    setWishlistCount(calculateWishlistCount());
   }, [token]);
 
-  // Login function
+  // --- Auth functions ---
   const login = (token, user) => {
     localStorage.setItem("token", token);
     setToken(token);
     setUser(user);
-    // Update cart count after login
-    const count = calculateCartCount();
-    setCartCount(count);
+    setCartCount(calculateCartCount());
+    setWishlistCount(calculateWishlistCount());
   };
 
-  // Logout function
   const logout = () => {
     localStorage.removeItem("token");
     setToken(null);
     setUser(null);
     setCartCount(0);
+    setWishlistCount(0);
   };
 
-  // Refresh cart count function
-  const refreshCartCount = () => {
-    const count = calculateCartCount();
-    setCartCount(count);
-  };
+  // Helpers
+  const refreshCartCount = () => setCartCount(calculateCartCount());
+  const refreshWishlistCount = () => setWishlistCount(calculateWishlistCount());
 
   return (
     <AuthContext.Provider
-      value={{ token, user, cartCount, setCartCount, login, logout, refreshCartCount }}
+      value={{
+        token,
+        user,
+        cartCount,
+        setCartCount,
+        wishlistCount,
+        setWishlistCount,
+        login,
+        logout,
+        refreshCartCount,
+        refreshWishlistCount
+      }}
     >
       {children}
     </AuthContext.Provider>
