@@ -30,7 +30,7 @@ export const registerUser = async (req, res) => {
     );
 
     const token = jwt.sign(
-      { userId: newUser.rows[0].id, name: newUser.rows[0].name, role: newUser.rows[0].role },
+      { userId: newUser.rows[0].id, name: newUser.rows[0].name, role: newUser.rows[0].role,email: newUser.rows[0].email },
       JWT_SECRET,
       { expiresIn: "3d" }
     );
@@ -68,7 +68,7 @@ export const loginUser = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
 
-    const token = jwt.sign({ userId: user.id, name: user.name, role: user.role }, JWT_SECRET, { expiresIn: "3d" });
+    const token = jwt.sign({ userId: user.id, name: user.name, role: user.role,email: user.email,createdAt: user.created_at }, JWT_SECRET, { expiresIn: "3d" });
 
     res.json({
       token,
@@ -84,7 +84,7 @@ export const loginUser = async (req, res) => {
 export const getLoggedInUser = async (req, res) => {
   try {
     const userRes = await pool.query(
-      "SELECT id, name, email, role FROM users WHERE id = $1",
+      "SELECT id, name, email, role, created_at FROM users WHERE id = $1",
       [req.user.userId]
     );
     if (userRes.rows.length === 0) return res.status(404).json({ message: "User not found" });

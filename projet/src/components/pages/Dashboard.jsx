@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom"
 import axios from "axios"
 
 function Dashboard() {
-  const { token, user } = useAuth()
+  const { token, user,logout } = useAuth()
   const navigate = useNavigate()
   const [orders, setOrders] = useState([])
   const [products, setProducts] = useState([])
@@ -67,7 +67,7 @@ const closeOrderModal = () => {
     const fetchDashboardData = async () => {
       try {
         setLoading(true)
-        const ordersResponse = await axios.get("http://localhost:5000/api/orders/admin", {
+        const ordersResponse = await axios.get("http://localhost:5000/api/carts/admin", {
           headers: { Authorization: `Bearer ${token}` },
         })
         const productsResponse = await axios.get("http://localhost:5000/api/products", {
@@ -112,7 +112,7 @@ const closeOrderModal = () => {
 
   const handleCancelOrder = async (orderId) => {
     try {
-      await axios.delete(`http://localhost:5000/api/orders/${orderId}`, {
+      await axios.delete(`http://localhost:5000/api/carts/${orderId}`, {
         headers: { Authorization: `Bearer ${token}` },
       })
 
@@ -153,6 +153,27 @@ const closeOrderModal = () => {
       console.error("Error adding product:", err)
     }
   }
+const handleFileUpload = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append("image", file);
+
+  try {
+    const res = await axios.post("http://localhost:5000/api/uploads", formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+        Authorization: `Bearer ${token}`, // in case you protect uploads
+      },
+    });
+
+    // Save image URL in productForm
+    setProductForm({ ...productForm, Image_url: res.data.filePath });
+  } catch (err) {
+    console.error("❌ Upload failed", err);
+  }
+};
 
   const handleEditProduct = async (e) => {
     e.preventDefault()
@@ -193,7 +214,7 @@ const closeOrderModal = () => {
         price: product.price,
         stock: product.stock,
         categorie: product.categorie || "",
-        Image_url: product.Image_url || "",
+        Image_url: product.image_url || "",
       })
     } else {
       setEditingProduct(null)
@@ -206,7 +227,7 @@ const closeOrderModal = () => {
     try {
       const order = orders.find((o) => o.id === orderId)
       await axios.put(
-        `http://localhost:5000/api/orders/${orderId}`,
+        `http://localhost:5000/api/carts/${orderId}`,
         {
           product_id: order.product_id,
           status: newStatus,
@@ -281,15 +302,15 @@ const closeOrderModal = () => {
         >
           ⚙️ Settings
         </button>
+        <button
+          className={`w-full text-left px-4 py-3 rounded-lg flex items-center ${
+            activeTab === "logout" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-100"
+          }`}
+          onClick={() => setActiveTab("logout")}
+        >
+          🚪 Logout
+        </button>
 
-        <div className="border-t border-slate-200 mt-6 pt-4">
-          <button
-            className="w-full text-left px-4 py-3 rounded-lg text-slate-600 hover:bg-slate-100"
-            onClick={() => navigate("/Home")}
-          >
-            🏠 Back to Store
-          </button>
-        </div>
       </nav>
     </div>
   )
@@ -535,16 +556,22 @@ const closeOrderModal = () => {
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Image_url</label>
-                  <input
-                    type="text"
-                    value={productForm.Image_url}
-                    onChange={(e) => setProductForm({ ...productForm,Image_url: e.target.value })}
-                    className="w-full border border-slate-300 rounded-lg px-3 py-2"
-                    required
-                  />
-                </div>
+                  <div>
+  <label className="block text-sm font-medium text-slate-700 mb-1">Product Image</label>
+  <input
+    type="file"
+    accept="image/*"
+    onChange={handleFileUpload}
+    className="w-full border border-slate-300 rounded-lg px-3 py-2"
+  />
+  {productForm.Image_url && (
+    <img
+      src={`http://localhost:5000${productForm.Image_url}`}
+      alt="Preview"
+      className="mt-2 w-32 h-32 object-cover rounded"
+    />
+  )}
+</div>
               </div>
               <div className="flex justify-end space-x-3 mt-6">
                 <button
@@ -899,6 +926,9 @@ const closeOrderModal = () => {
         return renderAnalytics()
       case "settings":
         return renderSettings()
+      case "logout":
+        logout()
+        return null
       default:
         return renderDashboardHome()
     }

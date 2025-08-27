@@ -4,9 +4,10 @@ import { useState, useEffect } from "react"
 import axios from "axios"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../context/AuthContext"
+import { toast } from "react-toastify"
 
 function Home() {
-  const { token, user } = useAuth()
+  const { token, user,refreshCartCount } = useAuth()
   const [products, setProducts] = useState([])
   const [featuredProducts, setFeaturedProducts] = useState([])
   const [categories, setCategories] = useState([])
@@ -16,28 +17,26 @@ function Home() {
     if (!localStorage.getItem("cart")) localStorage.setItem("cart", JSON.stringify([]));
   const navigate = useNavigate()
  const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem("cart")) || [])
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true)
-        const response = await axios.get("http://localhost:5000/api/products")
-        const allProducts = response.data
-        setProducts(allProducts)
-
-        setFeaturedProducts(allProducts.slice(0, 4))
-
-        // Extract unique categories from products
-        const uniqueCategories = [...new Set(allProducts.map((p) => p.category || "General"))]
-        setCategories(uniqueCategories.slice(0, 6))
-      } catch (err) {
-        setError("Failed to load products. Please try again.")
-        console.error("Error fetching products:", err)
-      } finally {
-        setLoading(false)
-      }
+useEffect(() => {
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get("http://localhost:5000/api/products");
+      const responseCategories = await axios.get("http://localhost:5000/api/products/categories");
+      const allProducts = response.data;
+      const allCategories = responseCategories.data;
+      setProducts(allProducts);
+      setFeaturedProducts(allProducts.slice(0, 4));
+      setCategories(allCategories); // Store all categories
+    } catch (err) {
+      setError("Failed to load products. Please try again.");
+      console.error("Error fetching products:", err);
+    } finally {
+      setLoading(false);
     }
-    fetchData()
-  }, [])
+  };
+  fetchData();
+}, []);
 
   const handleAddToCart = async (productId) => {
     try {
@@ -70,7 +69,10 @@ function Home() {
   localStorage.setItem("cart", JSON.stringify(updatedCart))
 }
 
-      setCartMessage("Product added to cart!")
+      
+      toast.success("Product added to cart!")
+      refreshCartCount(); // Update cart count in context
+
       setTimeout(() => setCartMessage(""), 3000)
     } catch (err) {
       setError(err.response?.data?.error || "Failed to add product to cart")
@@ -117,7 +119,7 @@ function Home() {
       </div>
 
       {user && (
-        <div className="max-w-6xl mx-auto px-6 mb-8">
+        <div className="w-full px-6 mb-8">
           <div className="bg-green-50 border border-green-200 rounded-lg p-4">
             <p className="text-green-800">Welcome back, {user?.name ?? "User"}! 🎉</p>
           </div>
@@ -125,7 +127,7 @@ function Home() {
       )}
 
       {error && (
-        <div className="max-w-6xl mx-auto px-6 mb-8">
+        <div className="w-full px-6 mb-8">
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
             <p className="text-red-600">{error}</p>
           </div>
@@ -133,72 +135,115 @@ function Home() {
       )}
 
       {cartMessage && (
-        <div className="max-w-6xl mx-auto px-6 mb-8">
+        <div className="w-full px-6 mb-8">
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <p className="text-blue-600">{cartMessage}</p>
           </div>
         </div>
       )}
 
-      <section className="max-w-6xl mx-auto px-6 mb-16">
+      <section className="w-full px-6 mb-16">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-gray-800 mb-4">Featured Products</h2>
           <p className="text-gray-600">Hand-picked items just for you</p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {featuredProducts.map((product) => (
-            <div
-              key={product.id}
-              className="bg-white rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300 overflow-hidden group"
-            >
-              <div className="h-48 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-               <img
-                  src={product.image_url || `/placeholder.svg?height=250&width=250&query={product.name}`}
-                  alt={product.name}
-                  className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-              <div className="p-6">
-                <h3 className="font-bold text-lg mb-2 group-hover:text-blue-600 transition-colors">{product.name}</h3>
-                <p className="text-gray-600 text-sm mb-3 line-clamp-2">{product.description}</p>
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl font-bold text-blue-600">{product.price} TND</span>
-                  <button
-                    disabled={product.stock === 0}
-                    onClick={() => handleAddToCart(product.id)}
-                    className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-colors"
-                  >
-                    {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+  {featuredProducts.map((product) => (
+    <div
+      key={product.id}
+      className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
+    >
+      {/* Image Section */}
+      <div className="aspect-w-1 aspect-h-1 overflow-hidden rounded-t-xl">
+        <img
+          src={`http://localhost:5000${product.image_url}`}
+          alt={product.name}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+      </div>
+
+      {/* Content Section */}
+      <div className="p-6 flex flex-col flex-grow">
+        {/* Product Name */}
+        <h3 className="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600 transition-colors">
+          {product.name}
+        </h3>
+
+        {/* Description */}
+        <p className="text-slate-600 text-sm mb-4 line-clamp-2">
+          {product.description}
+        </p>
+
+        {/* Price + Stock */}
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-2xl font-bold text-blue-600">
+            {product.price} TND
+          </span>
+          <span
+            className={`text-sm px-2 py-1 rounded-full ${
+              product.stock > 10
+                ? "bg-green-100 text-green-800"
+                : product.stock > 0
+                ? "bg-yellow-100 text-yellow-800"
+                : "bg-red-100 text-red-800"
+            }`}
+          >
+            {product.stock > 0 ? "In stock" : "Out of stock"}
+          </span>
         </div>
+
+        {/* Add to Cart Button */}
+        <button
+          disabled={product.stock === 0}
+          onClick={() => handleAddToCart(product.id)}
+          className={`w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 ${
+            product.stock === 0
+              ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+              : "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-lg transform hover:-translate-y-0.5"
+          }`}
+        >
+          {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
+        </button>
+      </div>
+    </div>
+  ))}
+</div>
       </section>
 
       <section className="bg-gray-50 py-16 mb-16">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-800 mb-4">Shop by Category</h2>
-            <p className="text-gray-600">Find exactly what you're looking for</p>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {categories.map((category, index) => (
-              <button
-                key={category}
-                onClick={() => navigate("/categories")}
-                className="bg-white rounded-lg p-6 text-center hover:shadow-lg transition-shadow duration-300 group"
-              >
-                <div className="text-3xl mb-3">{["🛍️", "👕", "📱", "🏠", "🎮", "📚"][index] || "🛒"}</div>
-                <h3 className="font-semibold text-gray-800 group-hover:text-blue-600 transition-colors">{category}</h3>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+  <div className="w-full px-6">
+    <div className="text-center mb-12">
+      <h2 className="text-3xl font-bold text-gray-800 mb-4">Shop by Category</h2>
+      <p className="text-gray-600">Find exactly what you're looking for</p>
+    </div>
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      {categories.map((category, index) => {
+        // Define a list of emojis/icons for categories (extend as needed)
+        const categoryIcons = [
+         // Art
+          // Add more emojis/icons as needed
+        ];
+        // Assign icon based on index, loop back if more categories than icons
+        const icon = categoryIcons[index % categoryIcons.length];
 
-      <section className="max-w-6xl mx-auto px-6 mb-16">
+        return (
+          <button
+            key={category.id || `category-${index}`} // Use category.id if available, fallback to index
+            onClick={() => navigate(`/products/category/${category.id}`)} // Navigate to specific category
+            className="bg-white rounded-lg p-6 text-center hover:shadow-lg transition-shadow duration-300 group"
+          >
+            <div className="text-3xl mb-3">{icon}</div>
+            <h3 className="font-semibold text-gray-800 group-hover:text-blue-600 transition-colors">
+              {category.name || category} {/* Handle both object and string cases */}
+            </h3>
+          </button>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+      <section className="w-full px-6 mb-16">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-gray-800 mb-4">Recommended for You</h2>
           <p className="text-gray-600">Based on your browsing history</p>

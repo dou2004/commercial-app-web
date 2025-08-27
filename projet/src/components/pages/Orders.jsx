@@ -11,10 +11,16 @@ function Orders() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  // Popup state
+  // Popup states
   const [modalOpen, setModalOpen] = useState(false)
   const [phone, setPhone] = useState("")
   const [address, setAddress] = useState("")
+  
+  // Edit popup state
+  const [editModalOpen, setEditModalOpen] = useState(false)
+  const [editingItem, setEditingItem] = useState(null)
+  const [newQuantity, setNewQuantity] = useState(1)
+  const [stockError, setStockError] = useState("")
 
   useEffect(() => {
     const storedCart = JSON.parse(localStorage.getItem("cart")) || []
@@ -25,7 +31,7 @@ function Orders() {
     if (!token) return
     const fetchOrders = async () => {
       try {
-        const res = await axios.get("http://localhost:5000/api/orders", {
+        const res = await axios.get("http://localhost:5000/api/carts", {
           headers: { Authorization: `Bearer ${token}` },
         })
         setOrders(res.data)
@@ -46,11 +52,42 @@ function Orders() {
     refreshCartCount()
   }
 
+  const openEditModal = (item) => {
+    setEditingItem(item)
+    setNewQuantity(item.quantity)
+    setStockError("")
+    setEditModalOpen(true)
+  }
+
+  const handleUpdateQuantity = () => {
+    if (newQuantity <= 0) {
+      setStockError("Quantity must be at least 1")
+      return
+    }
+
+    if (newQuantity > editingItem.stock) {
+      setStockError(`Only ${editingItem.stock} items available in stock`)
+      return
+    }
+
+    const updatedCart = cartItems.map(item =>
+      item.id === editingItem.id
+        ? { ...item, quantity: parseInt(newQuantity) }
+        : item
+    )
+
+    setCartItems(updatedCart)
+    localStorage.setItem("cart", JSON.stringify(updatedCart))
+    refreshCartCount()
+    setEditModalOpen(false)
+    setEditingItem(null)
+    setNewQuantity(1)
+  }
+
   const calculateCartTotal = () => {
     return cartItems.reduce((total, item) => total + item.price * item.quantity, 0)
   }
 
-  // Place order
   const handlePostOrder = async () => {
     if (!phone || !address) {
       alert("Please enter phone and address")
@@ -71,7 +108,7 @@ function Orders() {
     }
 
     try {
-      await axios.post("http://localhost:5000/api/orders", orderData, {
+      await axios.post("http://localhost:5000/api/carts", orderData, {
         headers: { Authorization: `Bearer ${token}` },
       })
 
@@ -82,7 +119,7 @@ function Orders() {
       setPhone("")
       setAddress("")
 
-      const res = await axios.get("http://localhost:5000/api/orders", {
+      const res = await axios.get("http://localhost:5000/api/carts", {
         headers: { Authorization: `Bearer ${token}` },
       })
       setOrders(res.data)
@@ -96,110 +133,57 @@ function Orders() {
   if (error) return <p className="text-red-500">{error}</p>
 
   return (
-    <div className="p-6">
+    <div className="p-6 max-w-4xl mx-auto">
       {/* CART SECTION */}
-      <h2 className="text-2xl font-bold mb-4">My Cart</h2>
-      {cartItems.length === 0 ? (
-        <p>Your cart is empty.</p>
-      ) : (
-        <div>
-          <ul className="space-y-3">
-            {cartItems.map((item) => (
-              <li key={item.id} className="flex justify-between border-b pb-2">
-                <span>{item.name} (x{item.quantity})</span>
-                <span>{item.price * item.quantity} TND</span>
-                
-                <button
-                  onClick={() => handleRemoveFromCart(item.id)}
-                  className="text-red-500 hover:underline ml-4"
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 font-semibold">Total: {calculateCartTotal().toFixed(2)} TND</p>
-          <button
-            onClick={() => setModalOpen(true)}
-            className="mt-4 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-          >
-            Place Order
-          </button>
-        </div>
-      )}
-
-      {/* POPUP CONFIRMATION */}
-      {modalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-lg p-6 w-96">
-            <h2 className="text-xl font-bold mb-4">Confirm Your Order</h2>
-
-            <div className="mb-4 max-h-40 overflow-y-auto border p-2">
-              {cartItems.map((item) => (
-                <div key={item.id} className="flex justify-between text-sm mb-1">
-                  <span>{item.name} (x{item.quantity})</span>
-                  <span>{item.price * item.quantity} TND</span>
-                </div>
-              ))}
-            </div>
-            <p className="font-semibold mb-4">Total: {calculateCartTotal()} TND</p>
-
-            <input
-              type="text"
-              placeholder="Phone number"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full border rounded p-2 mb-2"
-            />
-            <input
-              type="text"
-              placeholder="Address"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              className="w-full border rounded p-2 mb-4"
-            />
-
-            <div className="flex justify-end space-x-2">
-              <button
-                onClick={() => setModalOpen(false)}
-                className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handlePostOrder}
-                className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-              >
-                Confirm
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+     
 
       {/* PAST ORDERS SECTION */}
-      <h2 className="text-2xl font-bold mt-10 mb-4">My Past Orders</h2>
+      <h2 className="text-2xl font-bold mt-12 mb-6">My Past Orders</h2>
       {orders.length === 0 ? (
-        <p>No past orders found.</p>
+        <p className="text-gray-500 text-center py-8">No past orders found.</p>
       ) : (
         <div className="space-y-6">
           {orders.map((order) => (
-            <div key={order.id} className="border p-4 rounded shadow-sm">
-              <h3 className="font-semibold">
-                Order #{order.id} - {order.status}
-              </h3>
-              <p>Total: {order.total_amount} TND</p>
-              <p>Phone: {order.phone || "N/A"}</p>
-              <p>Address: {order.address || "N/A"}</p>
-              <p>Date: {new Date(order.created_at).toLocaleString()}</p>
-              <ul className="mt-2 space-y-1 text-sm">
-                {order.items.map((item, idx) => (
-                  <li key={idx} className="flex justify-between">
-                    <span>Product {item.product_id} (x{item.quantity})</span>
-                    <span>{item.price * item.quantity} TND</span>
-                  </li>
-                ))}
-              </ul>
+            <div key={order.id} className="bg-white rounded-lg shadow-md p-6">
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <h3 className="font-semibold text-lg">
+                    Order #{order.id}
+                  </h3>
+                  <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${
+                    order.status === 'completed' 
+                      ? 'bg-green-100 text-green-800'
+                      : order.status === 'pending'
+                      ? 'bg-yellow-100 text-yellow-800'
+                      : 'bg-red-100 text-red-800'
+                  }`}>
+                    {order.status}
+                  </span>
+                </div>
+                <p className="text-lg font-bold">{order.total_amount} TND</p>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600 mb-4">
+                <div>
+                  <p><strong>Phone:</strong> {order.phone || "N/A"}</p>
+                  <p><strong>Address:</strong> {order.address || "N/A"}</p>
+                </div>
+                <div>
+                  <p><strong>Date:</strong> {new Date(order.created_at).toLocaleString()}</p>
+                </div>
+              </div>
+              
+              <div className="border-t pt-4">
+                <h4 className="font-semibold mb-2">Items:</h4>
+                <ul className="space-y-2">
+                  {order.items.map((item, idx) => (
+                    <li key={idx} className="flex justify-between text-sm">
+                      <span>{item.name} (x{item.quantity})</span>
+                      <span>{(item.price * item.quantity).toFixed(2)} TND</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           ))}
         </div>

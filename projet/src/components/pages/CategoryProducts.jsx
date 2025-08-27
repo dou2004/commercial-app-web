@@ -3,12 +3,19 @@
 import { useState, useEffect } from "react"
 import { useParams, Link } from "react-router-dom"
 import axios from "axios"
+import { toast } from "react-toastify"
+import { useAuth } from "../context/AuthContext"
+import { useNavigate } from "react-router-dom"
 
 function CategoryProducts() {
   const { categorie } = useParams()
+  const { token,refreshCartCount } = useAuth()
+  const navigate = useNavigate()
+
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+ const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem("cart")) || [])
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -29,7 +36,47 @@ function CategoryProducts() {
 
   if (loading) return <p className="text-center py-10">Loading products...</p>
   if (error) return <p className="text-center text-red-500 py-10">{error}</p>
+const handleAddToCart = async (productId) => {
+    try {
+      if (!token) {
+        navigate("/login")
+        return
+      }
+      const product = products.find((p) => p.id === productId)
+      const existProduct = cartItems.find((item) => item.id === productId)
+      if (existProduct) {
+        cartItems.map((item) => {
+          if (item.id === productId) {
+            item.quantity += 1
+          }
+          return item
+        })
+        setCartItems([...cartItems])
+        localStorage.setItem("cart", JSON.stringify(cartItems))
+      }
+      else
+      {const productAdded = { ...product, quantity: 1 }
 
+  // build new array using current cartItems
+  const updatedCart = [...cartItems, productAdded]
+
+  // update state
+  setCartItems(updatedCart)
+
+  // update localStorage with fresh value
+  localStorage.setItem("cart", JSON.stringify(updatedCart))
+}
+
+      
+      toast.success("Product added to cart!")
+      refreshCartCount(); // Update cart count in context
+
+     
+    } catch (err) {
+      setError(err.response?.data?.error || "Failed to add product to cart")
+      console.error("Error adding to cart:", err)
+    }
+  }
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
@@ -45,26 +92,67 @@ function CategoryProducts() {
         {products.length === 0 ? (
           <p className="text-center text-slate-600">No products found in this category.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {products.map((product) => (
-              <div
-                key={product.id}
-                className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all p-6"
-              >
-                <img
-                  src={`/placeholder.svg?height=200&width=400&query=${encodeURIComponent(product.name)}`}
-                  alt={product.name}
-                  className="w-full h-48 object-cover rounded-lg mb-4"
-                />
-                <h3 className="text-xl font-bold text-slate-800">{product.name}</h3>
-                <p className="text-slate-600 mb-2">{product.description}</p>
-                <p className="text-blue-600 font-semibold mb-4">{product.price} TND</p>
-                <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-                  Add to Cart
-                </button>
-              </div>
-            ))}
-          </div>
+           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+  {products.map((product) => (
+    <div
+      key={product.id}
+      className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
+    >
+      {/* Image Section */}
+      <div className="aspect-w-1 aspect-h-1 overflow-hidden rounded-t-xl">
+        <img
+          src={`http://localhost:5000${product.image_url}`}
+          alt={product.name}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+      </div>
+
+      {/* Content Section */}
+      <div className="p-6 flex flex-col flex-grow">
+        {/* Product Name */}
+        <h3 className="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600 transition-colors">
+          {product.name}
+        </h3>
+
+        {/* Description */}
+        <p className="text-slate-600 text-sm mb-4 line-clamp-2">
+          {product.description}
+        </p>
+
+        {/* Price + Stock */}
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-2xl font-bold text-blue-600">
+            {product.price} TND
+          </span>
+          <span
+            className={`text-sm px-2 py-1 rounded-full ${
+              product.stock > 10
+                ? "bg-green-100 text-green-800"
+                : product.stock > 0
+                ? "bg-yellow-100 text-yellow-800"
+                : "bg-red-100 text-red-800"
+            }`}
+          >
+            {product.stock > 0 ? "In stock" : "Out of stock"}
+          </span>
+        </div>
+
+        {/* Add to Cart Button */}
+        <button
+          disabled={product.stock === 0}
+          onClick={() => handleAddToCart(product.id)}
+          className={`w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 ${
+            product.stock === 0
+              ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+              : "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-lg transform hover:-translate-y-0.5"
+          }`}
+        >
+          {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
+        </button>
+      </div>
+    </div>
+  ))}
+</div>
         )}
       </div>
     </div>

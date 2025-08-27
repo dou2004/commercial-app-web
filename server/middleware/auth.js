@@ -33,5 +33,16 @@ const authMiddleware = (req, res, next) => {
     return res.status(401).json({ error: 'Invalid token' });
   }
 };
+export function authorizeRoles(...roles) {
+  return (req, res, next) => {
+    if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+ 
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ message: "Forbidden: insufficient rights" });
+    }
+ 
+    next();
+  };
+}
 
 export default authMiddleware;

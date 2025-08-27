@@ -7,7 +7,7 @@ import productsRoutes from "./routes/productsRoutes.js";
 import usersRoutes from "./routes/usersRoutes.js";
 import ordersRoutes from "./routes/ordersRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
-
+import uploadRoutes from "./routes/imageRoute.js";
 
 
 dotenv.config();
@@ -19,10 +19,12 @@ const corsOptions={
 const app = express();
 app.use(cors(corsOptions));
 app.use(express.json());
+app.use("/api/uploads", uploadRoutes);
+app.use("/uploads", express.static("uploads"));
 
 app.use("/api/products", productsRoutes);
 app.use("/api/users", usersRoutes);
-app.use("/api/orders", ordersRoutes);    
+app.use("/api/carts", ordersRoutes);    
 app.use("/api/auth", authRoutes);
 
 

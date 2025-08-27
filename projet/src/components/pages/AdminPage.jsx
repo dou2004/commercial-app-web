@@ -46,7 +46,7 @@ function AdminPage() {
   // Fetch all orders
   const fetchOrders = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/orders", {
+      const res = await axios.get("http://localhost:5000/api/carts", {
         headers: { Authorization: `Bearer ${token}` },
       });
       setOrders(res.data);

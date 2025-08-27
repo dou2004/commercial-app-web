@@ -9,7 +9,6 @@ import Products from "./components/pages/Products.jsx"
 import Orders from "./components/pages/Orders.jsx"
 import Dashboard from "./components/pages/Dashboard.jsx"
 import ProtectedRoute from "./components/ProtectedRoute.jsx"
-import Navbar from "./components/Navbar.jsx"
 import Register from "./components/pages/Register.jsx"
 import { useState, useEffect } from "react"
 import ContactPage from "./components/pages/Contactas.jsx"
@@ -17,12 +16,25 @@ import AboutPage from "./components/pages/AboutAs.jsx"
 import CategoryProducts from "./components/pages/CategoryProducts.jsx"
 import ForgotPassword from "./components/pages/ForgotPassword.jsx"
  import Profile from "./components/pages/Profile.jsx"
-
+import { ToastContainer } from "react-toastify"
+import Cart from "./components/pages/carts.jsx"
 
 
 function App() {
   return (
     <AuthProvider>
+      <ToastContainer
+        position="top-right"
+        autoClose={3000} // auto close after 3s
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="colored" // light, dark, colored
+      />
       <Router>
         <div className="min-h-screen flex flex-col bg-slate-50">
           {/* <Header />
@@ -41,6 +53,9 @@ function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
+
+
 
               {/* <Route
                 path="/Dashboard"
@@ -101,10 +116,9 @@ function WebsiteLayout(){
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <Navbar />
+      
       <div
         className="flex-1 flex flex-col transition-all duration-300"
-        style={{ marginLeft: isSidebarOpen || window.innerWidth >= 768 ? "256px" : "0" }}
       >
         <Header />
         <main className="flex-1 p-6">

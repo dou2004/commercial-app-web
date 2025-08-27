@@ -66,11 +66,12 @@ const addProduct = async (req, res) => {
 // Update an existing product by ID
 const updateProduct = async (req, res) => {
   const { id } = req.params;
-  const { name, description, price, stock, categorie, image_url } = req.body;
+  const { name, description, price, stock, categorie, Image_url } = req.body;
+  console.log("req.body",req.body)
   try {
     const result = await pool.query(
       'UPDATE products SET name = $1, description = $2, price = $3, stock = $4, categorie = $5, image_url = $6 WHERE id = $7 RETURNING *',
-      [name, description, price, stock, categorie, image_url, id]
+      [name, description, price, stock, categorie, Image_url, id]
     );
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Product not found' });

@@ -4,16 +4,17 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../context/AuthContext.jsx"
 import axios from "axios"
+import { toast } from "react-toastify"
 
 function Products() {
-  const { token } = useAuth()
+  const { token,refreshCartCount } = useAuth()
   const navigate = useNavigate()
 
   const [products, setProducts] = useState([])
   const [filteredProducts, setFilteredProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const [cartMessage, setCartMessage] = useState("")
+  const [cartMessage] = useState("")
   const [searchTerm, setSearchTerm] = useState("")
   const [sortBy, setSortBy] = useState("name")
   const [minPrice, setMinPrice] = useState(0) // Initialize with fallback
@@ -29,6 +30,7 @@ function Products() {
         setLoading(true)
         const response = await axios.get("http://localhost:5000/api/products")
         const fetchedProducts = response.data
+        console.log(response.data)
         setProducts(fetchedProducts)
         setFilteredProducts(fetchedProducts)
 
@@ -108,8 +110,9 @@ function Products() {
         localStorage.setItem("cart", JSON.stringify(updatedCart))
       }
 
-      setCartMessage("Product added to cart!")
-      setTimeout(() => setCartMessage(""), 3000)
+    toast.success("Product added to cart!")
+    refreshCartCount(); // Update cart count in context
+
     } catch (err) {
       setError(err.response?.data?.error || "Failed to add product to cart")
       console.error("Error adding to cart:", err)
@@ -128,7 +131,7 @@ function Products() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 px-2 sm:px-4 md:px-6 lg:px-8">
       {/* Hero Section */}
       <div className="bg-gradient-to-r from-blue-600 to-purple-700 text-white py-12 z-0">
         <div className="max-w-6xl mx-auto text-center">
@@ -227,50 +230,66 @@ function Products() {
 
         {/* Products Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredProducts.map((product) => (
-            <div
-              key={product.id}
-              className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
-            >
-              <div className="aspect-w-1 aspect-h-1 overflow-hidden">
-                <img
-                  src={product.image_url || `/placeholder.svg?height=250&width=250&query={product.name}TND`}
-                  alt={product.name}
-                  className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-              <div className="p-6">
-                <h3 className="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600 transition-colors">
-                  {product.name}
-                </h3>
-                <p className="text-slate-600 text-sm mb-4 line-clamp-2">{product.description}</p>
+  {filteredProducts.map((product) => (
+    <div
+      key={product.id}
+      className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
+    >
+      {/* Image Section */}
+      <div className="aspect-w-1 aspect-h-1 overflow-hidden rounded-t-xl">
+        <img
+          src={`http://localhost:5000${product.image_url}`}
+          alt={product.name}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+      </div>
 
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-2xl font-bold text-blue-600">{product.price}TND</span>
-                  <span
-                    className={`text-sm px-2 py-1 rounded-full {
-                      product.stock > 10 ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
-                    }`} TND
-                  >
-                    {product.stock > 0 ? ` in stock` : "Out of stock"}
-                  </span>
-                </div>
+      {/* Content Section */}
+      <div className="p-6 flex flex-col flex-grow">
+        {/* Product Name */}
+        <h3 className="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600 transition-colors">
+          {product.name}
+        </h3>
 
-                <button
-                  disabled={product.stock === 0}
-                  onClick={() => handleAddToCart(product.id)}
-                  className={`w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 ${
-                    product.stock === 0
-                      ? "bg-slate-200 text-slate-500 cursor-not-allowed"
-                      : "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-lg transform hover:-translate-y-0.5"
-                  }`}
-                >
-                  {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
-                </button>
-              </div>
-            </div>
-          ))}
+        {/* Description */}
+        <p className="text-slate-600 text-sm mb-4 line-clamp-2">
+          {product.description}
+        </p>
+
+        {/* Price + Stock */}
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-2xl font-bold text-blue-600">
+            {product.price} TND
+          </span>
+          <span
+            className={`text-sm px-2 py-1 rounded-full ${
+              product.stock > 10
+                ? "bg-green-100 text-green-800"
+                : product.stock > 0
+                ? "bg-yellow-100 text-yellow-800"
+                : "bg-red-100 text-red-800"
+            }`}
+          >
+            {product.stock > 0 ? "In stock" : "Out of stock"}
+          </span>
         </div>
+
+        {/* Add to Cart Button */}
+        <button
+          disabled={product.stock === 0}
+          onClick={() => handleAddToCart(product.id)}
+          className={`w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 ${
+            product.stock === 0
+              ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+              : "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-lg transform hover:-translate-y-0.5"
+          }`}
+        >
+          {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
+        </button>
+      </div>
+    </div>
+  ))}
+</div>
 
         {filteredProducts.length === 0 && !loading && (
           <div className="text-center py-12">
