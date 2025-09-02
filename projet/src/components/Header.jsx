@@ -9,7 +9,7 @@ import axios from "axios"
 import { Search, ShoppingCart, User, X, Menu, Heart, Bell, ChevronDown, Home, Grid, Package, Settings, LogOut, Star, Tag, Award, Zap } from "lucide-react"
 
 function Header() {
-  const { token, logout, cartCount, setCartCount, user, wishlistCount } = useAuth()
+  const { token, logout, cartCount, user, wishlistCount } = useAuth()
   const navigate = useNavigate()
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -30,24 +30,7 @@ function Header() {
     fetchCategories()
   }, [])
 
-  useEffect(() => {
-    const fetchCartCount = async () => {
-      if (!token) {
-        setCartCount(0)
-        return
-      }
-      try {
-        const res = await axios.get("http://localhost:5000/api/carts", {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        setCartCount(res.data.length)
-      } catch (err) {
-        console.error("Error fetching cart count:", err)
-        setCartCount(0)
-      }
-    }
-    fetchCartCount()
-  }, [token, setCartCount])
+ 
  
   const handleLogout = () => {
     logout()

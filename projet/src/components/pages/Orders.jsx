@@ -22,10 +22,7 @@ function Orders() {
   const [newQuantity, setNewQuantity] = useState(1)
   const [stockError, setStockError] = useState("")
 
-  useEffect(() => {
-    const storedCart = JSON.parse(localStorage.getItem("cart")) || []
-    setCartItems(storedCart)
-  }, [])
+  
 
   useEffect(() => {
     if (!token) return
@@ -48,7 +45,6 @@ function Orders() {
   const handleRemoveFromCart = (productId) => {
     const updatedCart = cartItems.filter((item) => item.id !== productId)
     setCartItems(updatedCart)
-    localStorage.setItem("cart", JSON.stringify(updatedCart))
     refreshCartCount()
   }
 
@@ -77,7 +73,6 @@ function Orders() {
     )
 
     setCartItems(updatedCart)
-    localStorage.setItem("cart", JSON.stringify(updatedCart))
     refreshCartCount()
     setEditModalOpen(false)
     setEditingItem(null)
@@ -112,7 +107,6 @@ function Orders() {
         headers: { Authorization: `Bearer ${token}` },
       })
 
-      localStorage.removeItem("cart")
       setCartItems([])
       refreshCartCount()
       setModalOpen(false)

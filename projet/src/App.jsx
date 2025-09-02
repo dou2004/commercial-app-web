@@ -19,6 +19,7 @@ import ForgotPassword from "./components/pages/ForgotPassword.jsx"
 import { ToastContainer } from "react-toastify"
 import Cart from "./components/pages/carts.jsx"
 import Wishlist from "./components/pages/Wishlist.jsx"
+import Product from "./components/pages/ProductDetails.jsx"
 
 function App() {
   return (
@@ -49,6 +50,7 @@ function App() {
               <Route path="/categories" element={<Categories />} />
                 <Route path="/products/category/:categorie" element={<CategoryProducts />} />
               <Route path="/products" element={<Products />} />
+              <Route path="/product/:id" element={<Product />}/>
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />

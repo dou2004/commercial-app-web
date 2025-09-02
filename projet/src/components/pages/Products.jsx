@@ -1,117 +1,107 @@
-"use client"
 
-import { useState, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
-import { useAuth } from "../context/AuthContext.jsx"
-import axios from "axios"
-import { toast } from "react-toastify"
+"use client";
+
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
+import axios from "axios";
+import { toast } from "react-toastify";
 
 function Products() {
-  const { token,refreshCartCount,refreshWishlistCount } = useAuth()
-  const navigate = useNavigate()
+  const { token, refreshCartCount, refreshWishlistCount } = useAuth();
+  const navigate = useNavigate();
+  const [products, setProducts] = useState([]);
+  const [filteredProducts, setFilteredProducts] = useState([]);
+  const [wishlist, setWishlist] = useState({ product_id: [], products: [] });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortBy, setSortBy] = useState("name");
+  const [minPrice, setMinPrice] = useState(0);
+  const [maxPrice, setMaxPrice] = useState(1000);
+  const [priceRange, setPriceRange] = useState([0, 1000]);
+   const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem("cart")) || [])
 
-  const [products, setProducts] = useState([])
-  const [filteredProducts, setFilteredProducts] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState("")
-  const [cartMessage] = useState("")
-  const [searchTerm, setSearchTerm] = useState("")
-  const [sortBy, setSortBy] = useState("name")
-  const [minPrice, setMinPrice] = useState(0) // Initialize with fallback
-  const [maxPrice, setMaxPrice] = useState(1000) // Initialize with fallback
-  const [priceRange, setPriceRange] = useState([0, 1000]) // Initialize with fallback
 
-  if (!localStorage.getItem("cart")) localStorage.setItem("cart", JSON.stringify([]))
-  const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem("cart")) || [])
-// Wishlist
-if (!localStorage.getItem("wishlist")) localStorage.setItem("wishlist", JSON.stringify([]))
-const [wishlist, setWishlist] = useState(JSON.parse(localStorage.getItem("wishlist")) || [])
-const toggleWishlist = (product) => {
-  const exists = wishlist.find((item) => item.id === product.id)
-
-  let updatedWishlist
-  if (exists) {
-    // remove if already there
-    updatedWishlist = wishlist.filter((item) => item.id !== product.id)
-    toast.info("Removed from wishlist")
-  } else {
-    // add if not in wishlist
-    updatedWishlist = [...wishlist, product]
-    toast.success("Added to wishlist ❤️")
-    refreshWishlistCount()
-  }
-
-  setWishlist(updatedWishlist)
-  localStorage.setItem("wishlist", JSON.stringify(updatedWishlist))
-  refreshWishlistCount()
-}
-
+  // Fetch products and wishlist
   useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchData = async () => {
       try {
-        setLoading(true)
-        const response = await axios.get("http://localhost:5000/api/products")
-        const fetchedProducts = response.data
-        console.log(response.data)
-        setProducts(fetchedProducts)
-        setFilteredProducts(fetchedProducts)
+        setLoading(true);
+        // Fetch products
+        const productResponse = await axios.get("http://localhost:5000/api/products", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const fetchedProducts = productResponse.data;
+        setProducts(fetchedProducts);
+        setFilteredProducts(fetchedProducts);
 
-        // Calculate min and max prices from fetched products
+        // Calculate min and max prices
         if (fetchedProducts.length > 0) {
-          const prices = fetchedProducts.map((p) => p.price)
-          const calculatedMinPrice = Math.min(...prices)
-          const calculatedMaxPrice = Math.max(...prices)
-          setMinPrice(calculatedMinPrice)
-          setMaxPrice(calculatedMaxPrice)
-          setPriceRange([calculatedMinPrice, calculatedMaxPrice]) // Set priceRange to real min/max
-        } else {
-          // Fallback if no products are available
-          setMinPrice(0)
-          setMaxPrice(1000)
-          setPriceRange([0, 1000])
+          const prices = fetchedProducts.map((p) => p.price);
+          const calculatedMinPrice = Math.min(...prices);
+          const calculatedMaxPrice = Math.max(...prices);
+          setMinPrice(calculatedMinPrice);
+          setMaxPrice(calculatedMaxPrice);
+          setPriceRange([calculatedMinPrice, calculatedMaxPrice]);
+        }
+
+        // Fetch wishlist
+        if (token) {
+          const wishlistResponse = await axios.get("http://localhost:5000/api/wishlist", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          setWishlist(wishlistResponse.data);
         }
       } catch (err) {
-        setError("Failed to load products. Please try again.")
-        console.error("Error fetching products:", err)
+        setError("Failed to load products or wishlist. Please try again.");
+        console.error("Error fetching data:", err.response?.data || err.message);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
-    fetchProducts()
-  }, [])
+    };
+    fetchData();
+  }, [token]);
 
+  // Filter and sort products
   useEffect(() => {
-    let filtered = [...products]
+    let filtered = [...products];
 
     // Filter by search term
     if (searchTerm) {
       filtered = filtered.filter(
         (product) =>
           product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          product.description.toLowerCase().includes(searchTerm.toLowerCase())
-      )
+          product.description?.toLowerCase().includes(searchTerm.toLowerCase())
+      );
     }
 
     // Filter by price range
-    filtered = filtered.filter((product) => product.price >= priceRange[0] && product.price <= priceRange[1])
+    filtered = filtered.filter((product) => product.price >= priceRange[0] && product.price <= priceRange[1]);
 
     // Sort products
     filtered.sort((a, b) => {
       switch (sortBy) {
         case "price-low":
-          return a.price - b.price
+          return a.price - b.price;
         case "price-high":
-          return b.price - a.price
+          return b.price - a.price;
         case "name":
         default:
-          return a.name.localeCompare(b.name)
+          return a.name.localeCompare(b.name);
       }
-    })
+    });
 
-    setFilteredProducts(filtered)
-  }, [products, searchTerm, sortBy, priceRange])
+    setFilteredProducts(filtered);
+  }, [products, searchTerm, sortBy, priceRange]);
 
-  const handleAddToCart = async (productId) => {
+  // Navigate to product page
+  const handleProductClick = (productId) => {
+    navigate(`/product/${productId}`);
+  };
+
+  // Add to cart
+ const handleAddToCart = async (productId) => {
     try {
       if (!token) {
         navigate("/login")
@@ -120,26 +110,79 @@ const toggleWishlist = (product) => {
       const product = products.find((p) => p.id === productId)
       const existProduct = cartItems.find((item) => item.id === productId)
       if (existProduct) {
-        const updatedCart = cartItems.map((item) =>
-          item.id === productId ? { ...item, quantity: item.quantity + 1 } : item
-        )
-        setCartItems(updatedCart)
-        localStorage.setItem("cart", JSON.stringify(updatedCart))
-      } else {
-        const productAdded = { ...product, quantity: 1 }
-        const updatedCart = [...cartItems, productAdded]
-        setCartItems(updatedCart)
-        localStorage.setItem("cart", JSON.stringify(updatedCart))
+        cartItems.map((item) => {
+          if (item.id === productId) {
+            item.quantity += 1
+          }
+          return item
+        })
+        setCartItems([...cartItems])
+        localStorage.setItem("cart", JSON.stringify(cartItems))
       }
+      else
+      {const productAdded = { ...product, quantity: 1 }
 
-    toast.success("Product added to cart!")
-    refreshCartCount(); // Update cart count in context
+  // build new array using current cartItems
+  const updatedCart = [...cartItems, productAdded]
 
+  // update state
+  setCartItems(updatedCart)
+
+  // update localStorage with fresh value
+  localStorage.setItem("cart", JSON.stringify(updatedCart))
+}
+
+      
+      toast.success("Product added to cart!")
+      refreshCartCount(); // Update cart count in context
+
+    
     } catch (err) {
       setError(err.response?.data?.error || "Failed to add product to cart")
       console.error("Error adding to cart:", err)
     }
   }
+
+  // Toggle wishlist
+  const toggleWishlist = async (productId) => {
+    if (!token) {
+      toast.error("Please log in to add to wishlist");
+      navigate("/login");
+      return;
+    }
+
+    try {
+      const exists = wishlist.product_id.includes(parseInt(productId));
+      if (exists) {
+        await axios.delete(`http://localhost:5000/api/wishlist/${productId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setWishlist((prev) => ({
+          ...prev,
+          product_id: prev.product_id.filter((id) => id !== parseInt(productId)),
+          products: prev.products.filter((p) => p.id !== productId),
+        }));
+        toast.info("Removed from wishlist");
+      } else {
+        await axios.post(
+          "http://localhost:5000/api/wishlist",
+          { productId },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const product = products.find((p) => p.id === productId);
+        setWishlist((prev) => ({
+          ...prev,
+          product_id: [...prev.product_id, parseInt(productId)],
+          products: [...prev.products, product],
+        }));
+        toast.success("Added to wishlist ❤️");
+      }
+      refreshWishlistCount();
+    } catch (err) {
+      console.error("❌ Failed to update wishlist", err.response?.data || err.message);
+      toast.error("Failed to update wishlist");
+    }
+  };
 
   if (loading) {
     return (
@@ -149,7 +192,7 @@ const toggleWishlist = (product) => {
           <p className="text-slate-600">Loading products...</p>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -175,21 +218,6 @@ const toggleWishlist = (product) => {
                 />
               </svg>
               {error}
-            </div>
-          </div>
-        )}
-
-        {cartMessage && (
-          <div className="mb-6 p-4 bg-green-50 border-l-4 border-green-500 text-green-700 rounded-r-lg">
-            <div className="flex items-center">
-              <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                <path
-                  fillRule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              {cartMessage}
             </div>
           </div>
         )}
@@ -252,73 +280,78 @@ const toggleWishlist = (product) => {
 
         {/* Products Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-  {filteredProducts.map((product) => (
-    <div
-      key={product.id}
-      className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
-    >
-      {/* Image Section */}
-      <div className="aspect-w-1 aspect-h-1 overflow-hidden rounded-t-xl">
-        <img
-          src={`http://localhost:5000${product.image_url}`}
-          alt={product.name}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-        />
-      </div>
+          {filteredProducts.map((product) => (
+            <div
+              key={product.id}
+              className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
+            >
+              {/* Image Section */}
+              <div
+                onClick={() => handleProductClick(product.id)}
+                className="w-full h-64 overflow-hidden rounded-t-xl cursor-pointer"
+              >
+                <img
+                  src={`http://localhost:5000${product.image_url[0] || '/uploads/placeholder.jpg'}`}
+                  alt={product.name}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
 
-      {/* Content Section */}
-      <div className="p-6 flex flex-col flex-grow">
-        {/* Product Name */}
-        <h3 className="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600 transition-colors">
-          {product.name}
-        </h3>
+              {/* Content Section */}
+              <div className="p-6 flex flex-col flex-grow">
+                {/* Product Name */}
+                <h3
+                  
+                  className="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600 transition-colors cursor-pointer"
+                >
+                  {product.name}
+                </h3>
 
-        {/* Description */}
-        <p className="text-slate-600 text-sm mb-4 line-clamp-2">
-          {product.description}
-        </p>
+                {/* Description */}
+                <p className="text-slate-600 text-sm mb-4 line-clamp-2">
+                  {product.description || "No description available."}
+                </p>
 
-        {/* Price + Stock */}
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-2xl font-bold text-blue-600">
-            {product.price} TND
-          </span>
-          <span
-            className={`text-sm px-2 py-1 rounded-full ${
-              product.stock > 10
-                ? "bg-green-100 text-green-800"
-                : product.stock > 0
-                ? "bg-yellow-100 text-yellow-800"
-                : "bg-red-100 text-red-800"
-            }`}
-          >
-            {product.stock > 0 ? "In stock" : "Out of stock"}
-          </span>
+                {/* Price + Stock */}
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-2xl font-bold text-blue-600">{product.price} TND</span>
+                  <span
+                    className={`text-sm px-2 py-1 rounded-full ${
+                      product.stock > 10
+                        ? "bg-green-100 text-green-800"
+                        : product.stock > 0
+                        ? "bg-yellow-100 text-yellow-800"
+                        : "bg-red-100 text-red-800"
+                    }`}
+                  >
+                    {product.stock > 0 ? "In stock" : "Out of stock"}
+                  </span>
+                </div>
+
+                {/* Buttons */}
+                <div className="flex gap-2">
+                  <button
+                    disabled={product.stock === 0}
+                    onClick={() => handleAddToCart(product.id)}
+                    className={`flex-1 py-3 px-4 rounded-lg font-medium transition-all duration-300 ${
+                      product.stock === 0
+                        ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                        : "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-lg transform hover:-translate-y-0.5"
+                    }`}
+                  >
+                    {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
+                  </button>
+                  <button
+                    onClick={() => toggleWishlist(product.id)}
+                    className="px-3 py-3 text-red-500 hover:text-red-700 transition"
+                  >
+                    {wishlist.product_id.includes(parseInt(product.id)) ? "❤️" : "🤍"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-
-        {/* Add to Cart Button */}
-        <button
-          disabled={product.stock === 0}
-          onClick={() => handleAddToCart(product.id)}
-          className={`w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 ${
-            product.stock === 0
-              ? "bg-slate-200 text-slate-500 cursor-not-allowed"
-              : "bg-blue-600 text-white hover:bg-blue-700 hover:shadow-lg transform hover:-translate-y-0.5"
-          }`}
-        >
-          {product.stock === 0 ? "Out of Stock" : "Add to Cart"}
-        </button>
-        <button
-  onClick={() => toggleWishlist(product)}
-  className="text-red-500 hover:text-red-700"
->
-  {wishlist.some((item) => item.id === product.id) ? "❤️" : "🤍"}
-</button>
-
-      </div>
-    </div>
-  ))}
-</div>
 
         {filteredProducts.length === 0 && !loading && (
           <div className="text-center py-12">
@@ -327,9 +360,9 @@ const toggleWishlist = (product) => {
             <p className="text-slate-600 mb-4">Try adjusting your search criteria or filters.</p>
             <button
               onClick={() => {
-                setSearchTerm("")
-                setPriceRange([minPrice, maxPrice])
-                setSortBy("name")
+                setSearchTerm("");
+                setPriceRange([minPrice, maxPrice]);
+                setSortBy("name");
               }}
               className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
@@ -339,7 +372,7 @@ const toggleWishlist = (product) => {
         )}
       </div>
     </div>
-  )
+  );
 }
 
-export default Products
+export default Products;

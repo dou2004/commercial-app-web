@@ -1,5 +1,6 @@
 import { createContext, useState, useContext, useEffect } from "react";
 import jwtDecode from "jwt-decode";
+import axios from "axios";
 
 const AuthContext = createContext();
 
@@ -8,83 +9,93 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
     const savedToken = localStorage.getItem("token");
     if (savedToken) {
-      const decoded = jwtDecode(savedToken);
-      return { 
-        id: decoded.userId, 
-        name: decoded.name, 
-        role: decoded.role, 
-        email: decoded.email, 
-        createdAt: decoded.createdAt 
-      };
+      try {
+        const decoded = jwtDecode(savedToken);
+        return {
+          id: decoded.userId,
+          name: decoded.name,
+          role: decoded.role,
+          email: decoded.email,
+          createdAt: decoded.createdAt,
+        };
+      } catch (err) {
+        console.error("❌ Invalid token:", err.message);
+        return null;
+      }
     }
     return null;
   });
-
-  const [cartCount, setCartCount] = useState(0);
+  const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem("cart")) || []);
+  const [cartCount, setCartCount] = useState(
+    JSON.parse(localStorage.getItem("cart"))?.reduce((total, item) => total + (item.quantity || 1), 0) || 0
+  );
   const [wishlistCount, setWishlistCount] = useState(0);
 
-  // --- Cart ---
-  const calculateCartCount = () => {
+  const updateCartItems = (items) => {
+    setCartItems(items);
+    setCartCount(items.reduce((total, item) => total + (item.quantity || 1), 0));
+    localStorage.setItem("cart", JSON.stringify(items));
+  };
+
+  const fetchWishlistCount = async () => {
+    if (!token || !user?.id) return;
     try {
-      const cart = JSON.parse(localStorage.getItem("cart")) || [];
-      return cart.reduce((total, item) => total + (item.quantity || 1), 0);
-    } catch (error) {
-      console.error("Error calculating cart count:", error);
-      return 0;
+      const res = await axios.get("http://localhost:5000/api/wishlist", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setWishlistCount(res.data.product_id?.length || 0);
+    } catch (err) {
+      console.error("❌ Failed to fetch wishlist count", err.response?.data || err.message);
+      setWishlistCount(0);
     }
   };
 
-  // --- Wishlist ---
-  const calculateWishlistCount = () => {
-    try {
-      const wishlist = JSON.parse(localStorage.getItem("wishlist")) || [];
-      return wishlist.length;
-    } catch (error) {
-      console.error("Error calculating wishlist count:", error);
-      return 0;
-    }
-  };
-
-  // Load counts on mount
   useEffect(() => {
-    setCartCount(calculateCartCount());
-    setWishlistCount(calculateWishlistCount());
-  }, [token]);
+    if (user?.id && token) {
+      fetchWishlistCount();
+    } else {
+      setWishlistCount(0);
+      updateCartItems([]);
+    }
+  }, [token, user]);
 
-  // --- Auth functions ---
-  const login = (token, user) => {
+  const login = (token, userData) => {
     localStorage.setItem("token", token);
     setToken(token);
-    setUser(user);
-    setCartCount(calculateCartCount());
-    setWishlistCount(calculateWishlistCount());
+    setUser(userData);
+    fetchWishlistCount();
   };
 
   const logout = () => {
     localStorage.removeItem("token");
+    localStorage.setItem("cart", JSON.stringify([]));
     setToken(null);
     setUser(null);
+    setCartItems([]);
     setCartCount(0);
     setWishlistCount(0);
   };
 
-  // Helpers
-  const refreshCartCount = () => setCartCount(calculateCartCount());
-  const refreshWishlistCount = () => setWishlistCount(calculateWishlistCount());
+  const refreshCartCount = () => {
+    const items = JSON.parse(localStorage.getItem("cart")) || [];
+    setCartCount(items.reduce((total, item) => total + (item.quantity || 1), 0));
+  };
+  const refreshWishlistCount = () => fetchWishlistCount();
 
   return (
     <AuthContext.Provider
       value={{
         token,
         user,
+        cartItems,
         cartCount,
-        setCartCount,
         wishlistCount,
-        setWishlistCount,
         login,
         logout,
         refreshCartCount,
-        refreshWishlistCount
+        refreshWishlistCount,
+        updateCartItems,
+        setUser,
       }}
     >
       {children}

@@ -7,8 +7,11 @@ import {
   updateUser,
   deleteUser
 } from '../controllers/usersControllers.js';
+import authMiddleware from "../middleware/auth.js";
+
 
 const usersRoutes = express.Router();
+usersRoutes.use(authMiddleware);
 
 usersRoutes.get('/', getAllUsers);
 usersRoutes.get('/:id', getUserById);

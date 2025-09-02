@@ -3,19 +3,43 @@ import { useState, useEffect } from "react"
 import axios from "axios"
 import { useAuth } from "../context/AuthContext"
 import { useNavigate } from "react-router-dom"
+import { toast } from "react-toastify";
 
 export default function Profile() {
-  const { token, user, logout, wishlistCount, cartCount } = useAuth()
+  const { token, user, logout, wishlistCount,setUser } = useAuth()
   const [activeTab, setActiveTab] = useState("info")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [message] = useState("")
+  const [editMode, setEditMode] = useState(false)
+const [formData, setFormData] = useState({
+  name: user?.name || "",
+  email: user?.email || "",
+  createdAt: user?.createdAt || "",
+})
 
-  const [addresses, setAddresses] = useState([])
+
   const [orders, setOrders] = useState([])
   const [wishlist, setWishlist] = useState([])
 
   const navigate = useNavigate()
+    useEffect(() => {
+    const fetchWishlist = async () => {
+      try {
+        const res = await axios.get("http://localhost:5000/api/wishlist", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        setWishlist(res.data); // Expecting { product_id: [], products: [] }
+      } catch (err) {
+        console.error("❌ Failed to fetch wishlist", err.response?.data || err.message);
+        toast.error("Failed to load wishlist");
+      }
+    };
+
+    if (token) fetchWishlist();
+  }, [token]);
 
   useEffect(() => {
     if (!token) {
@@ -36,13 +60,7 @@ export default function Profile() {
 
         setOrders(ordersRes.data)
 
-        // ✅ Load wishlist from localStorage
-        const storedWishlist = JSON.parse(localStorage.getItem("wishlist")) || []
-        setWishlist(storedWishlist)
-
-        // ✅ Load addresses (later from API, for now from localStorage if exists)
-        const storedAddresses = JSON.parse(localStorage.getItem("addresses")) || []
-        setAddresses(storedAddresses)
+       
 
       } catch (err) {
         setError("Failed to load profile data")
@@ -58,6 +76,7 @@ export default function Profile() {
     logout()
     navigate("/login")
   }
+  
 
   if (loading) {
     return (
@@ -66,6 +85,42 @@ export default function Profile() {
       </div>
     )
   }
+    const handleRemove = (id) => {
+    // Filter out the removed product
+    const updated = wishlist.filter((item) => item.id !== id)
+
+    // Update state
+    setWishlist(updated)
+
+    
+   
+
+  }
+  const handleSave = async () => {
+  try {
+    const res = await axios.put(
+      `http://localhost:5000/api/users/${user.id}`, // Adjust base URL if needed
+      {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        address: formData.address,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`, // if you're using JWT
+        },
+      }
+    )
+
+    // Update local user state after success
+    setUser(res.data)
+    setEditMode(false)
+  } catch (err) {
+    console.error("Error updating user:", err)
+    alert("Failed to update profile")
+  }
+}
 
   return (
     <div className="min-h-screen bg-gradient-to-br p-6">
@@ -112,13 +167,73 @@ export default function Profile() {
         <div className="mt-4">
           {/* Info */}
           {activeTab === "info" && (
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <h2 className="text-xl font-semibold mb-4">Personal Info</h2>
-              <p><strong>Name:</strong> {user?.name}</p>
-              <p><strong>Email:</strong> {user?.email}</p>
-              <p><strong>Joined:</strong> {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : "N/A"}</p>
-            </div>
-          )}
+  <div className="p-4 bg-gray-50 rounded-lg">
+    <h2 className="text-xl font-semibold mb-4">Personal Info</h2>
+
+    {editMode ? (
+      <div className="space-y-3">
+        <div>
+          <label className="block text-sm">Name</label>
+          <input
+            type="text"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            className="w-full border rounded-lg p-2"
+          />
+        </div>
+        <div>
+          <label className="block text-sm">Email</label>
+          <input
+            type="email"
+            value={formData.email}
+            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            className="w-full border rounded-lg p-2"
+          />
+        </div>
+
+        <div className="flex gap-2 mt-4">
+          <button
+            onClick={handleSave}
+            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+          >
+            Save
+          </button>
+          <button
+            onClick={() => setEditMode(false)}
+            className="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    ) : (
+      <div className="space-y-2">
+        <p><strong>Name:</strong> {user?.name}</p>
+        <p><strong>Email:</strong> {user?.email}</p>
+        <p>
+          <strong>Joined:</strong>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : "N/A"}
+        </p>
+
+        <button
+          onClick={() => {
+            setFormData({
+              name: user?.name || "",
+              email: user?.email || "",
+              phone: user?.phone || "",
+              address: user?.address || "",
+              createdAt: user?.createdAt || "",
+            })
+            setEditMode(true)
+          }}
+          className="mt-3 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+        >
+          Edit
+        </button>
+      </div>
+    )}
+  </div>
+)}
+
 
           
 
@@ -130,33 +245,36 @@ export default function Profile() {
       <p className="text-gray-500 text-sm">You haven't added any favorite items yet.</p>
     ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {wishlist.map((item, i) => (
-          <div
-            key={i}
-            className="bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden group"
-          >
-            {/* Image placeholder or actual image */}
-            <div className="aspect-w-1 aspect-h-1 overflow-hidden rounded-t-xl">
-        <img
-          src={`http://localhost:5000${item.image_url}`}
-          alt={item.name}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-        />
-      </div>
+          {wishlist.products.map((product) => (
+            <div
+              key={product.id}
+              className="bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden group"
+            >
+              {/* Product image */}
+              <div className="w-full h-64 overflow-hidden rounded-t-xl">
+                <img
+                  src={`http://localhost:5000${product.image_url}`}
+                  alt={product.name}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
 
-            {/* Content */}
-            <div className="p-4">
-              <h3 className="font-semibold text-gray-800 mb-2 truncate">{item.name}</h3>
-              <div className="flex items-center justify-between">
-                <span className="text-blue-600 font-bold">{item.price} TND</span>
-                <button className="text-red-500 hover:text-red-600 transition">
-                  Remove
-                </button>
+              {/* Product info */}
+              <div className="p-4">
+                <h3 className="font-semibold text-gray-800 mb-2 truncate">{product.name}</h3>
+                <div className="flex items-center justify-between">
+                  <span className="text-blue-600 font-bold">{product.price} TND</span>
+                  <button
+                    className="text-red-500 hover:text-red-600 transition"
+                    onClick={() => handleRemove(product.id)}
+                  >
+                    Remove
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
     )}
   </div>
 )}

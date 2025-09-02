@@ -17,26 +17,41 @@ function Home() {
     if (!localStorage.getItem("cart")) localStorage.setItem("cart", JSON.stringify([]));
   const navigate = useNavigate()
  const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem("cart")) || [])
- if (!localStorage.getItem("wishlist")) localStorage.setItem("wishlist", JSON.stringify([]))
-const [wishlist, setWishlist] = useState(JSON.parse(localStorage.getItem("wishlist")) || [])
-const toggleWishlist = (product) => {
-  const exists = wishlist.find((item) => item.id === product.id)
-
-  let updatedWishlist
-  if (exists) {
-    // remove if already there
-    updatedWishlist = wishlist.filter((item) => item.id !== product.id)
-    toast.info("Removed from wishlist")
-  } else {
-    // add if not in wishlist
-    updatedWishlist = [...wishlist, product]
-    toast.success("Added to wishlist ❤️")
-    refreshWishlistCount()
+const [wishlist,setWishlist]=useState([])
+const toggleWishlist = async (product) => {
+  if (!token) {
+    navigate("/login")
+    return
   }
 
-  setWishlist(updatedWishlist)
-  localStorage.setItem("wishlist", JSON.stringify(updatedWishlist))
-  refreshWishlistCount()
+  try {
+    const exists = wishlist.find((item) => item.id === product.id)
+
+    if (exists) {
+      // Remove from DB
+      await axios.delete(`http://localhost:5000/api/wishlist/${product.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      setWishlist((prev) => prev.filter((item) => item.id !== product.id))
+      toast.info("Removed from wishlist")
+    } else {
+      // Add to DB
+      await axios.post(
+        "http://localhost:5000/api/wishlist",
+        { productId: product.id },
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+
+      setWishlist((prev) => [...prev, product])
+      toast.success("Added to wishlist ❤️")
+    }
+
+    refreshWishlistCount()
+  } catch (err) {
+    console.error("❌ Failed to update wishlist:", err)
+    toast.error("Failed to update wishlist")
+  }
 }
 useEffect(() => {
   const fetchData = async () => {
@@ -58,7 +73,9 @@ useEffect(() => {
   };
   fetchData();
 }, []);
-
+const handleProductClick = (productId) => {
+    navigate(`/product/${productId}`);
+  };
   const handleAddToCart = async (productId) => {
     try {
       if (!token) {
@@ -175,16 +192,20 @@ useEffect(() => {
       className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group"
     >
       {/* Image Section */}
-      <div className="aspect-w-1 aspect-h-1 overflow-hidden rounded-t-xl">
-        <img
-          src={`http://localhost:5000${product.image_url}`}
-          alt={product.name}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-        />
-      </div>
+     <div onClick={() => handleProductClick(product.id)}
+      className="w-full h-100 overflow-hidden rounded-t-xl">
+  <img
+    src={`http://localhost:5000${product.image_url[0] || '/uploads/placeholder.jpg'}`}
+    alt={product.name}
+    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+  />
+</div>
+
 
       {/* Content Section */}
-      <div className="p-6 flex flex-col flex-grow">
+      <div
+      
+       className="p-6 flex flex-col flex-grow">
         {/* Product Name */}
         <h3 className="text-lg font-bold text-slate-800 mb-2 group-hover:text-blue-600 transition-colors">
           {product.name}
@@ -253,18 +274,18 @@ useEffect(() => {
         // Assign icon based on index, loop back if more categories than icons
         const icon = categoryIcons[index % categoryIcons.length];
 
-        return (
-          <button
-            key={category.id || `category-${index}`} // Use category.id if available, fallback to index
-            onClick={() => navigate(`/products/category/${category.id}`)} // Navigate to specific category
-            className="bg-white rounded-lg p-6 text-center hover:shadow-lg transition-shadow duration-300 group"
-          >
-            <div className="text-3xl mb-3">{icon}</div>
-            <h3 className="font-semibold text-gray-800 group-hover:text-blue-600 transition-colors">
-              {category.name || category} {/* Handle both object and string cases */}
-            </h3>
-          </button>
-        );
+        // return (
+        //   <button
+        //     key={category.id || `category-${index}`} // Use category.id if available, fallback to index
+        //     onClick={() => navigate(`/products/category/${category.id}`)} // Navigate to specific category
+        //     className="bg-white rounded-lg p-6 text-center hover:shadow-lg transition-shadow duration-300 group"
+        //   >
+        //     <div className="text-3xl mb-3">{icon}</div>
+        //     <h3 className="font-semibold text-gray-800 group-hover:text-blue-600 transition-colors">
+        //       {category.name || category} {/* Handle both object and string cases */}
+        //     </h3>
+        //   </button>
+        // );
       })}
     </div>
   </div>
@@ -282,7 +303,9 @@ useEffect(() => {
               className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow duration-300"
             >
               <div className="flex items-start justify-between mb-4">
-                <div className="flex-1">
+                <div 
+                onClick={() => handleProductClick(product.id)}
+                className="flex-1">
                   <h3 className="font-bold text-lg mb-2">{product.name}</h3>
                   <p className="text-gray-600 text-sm mb-3">{product.description}</p>
                   <div className="flex items-center justify-between">
